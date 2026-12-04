@@ -186,7 +186,7 @@ details summary{cursor:pointer;font-weight:650}
   .board-head{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 
-.rail{grid-template-columns:repeat(7,1fr)}
+.rail{grid-template-columns:repeat(8,1fr)}
 .qa{margin-top:14px}
 .qa label>span{font-weight:650;font-size:14.5px;color:var(--ink);display:block;margin-bottom:6px}
 .qa textarea.inp{min-height:84px}
@@ -230,14 +230,14 @@ const IMG={civic:'data:image/webp;base64,UklGRpJ/AQBXRUJQVlA4IIZ/AQAQFwSdASoAAwA
 
 /* ---- classroom data (job pay checked Nov 23–24, 2026; all listings are full-time except the seasonal carpenter) ---- */
 const JOBS=[
- {id:'psr',title:'Patient Service Representative',employer:'UC San Diego Health · Express Care',area:'Rancho Bernardo',schedule:'Full-time',rate:29.15,hours:40,weeks:52,url:'https://employment.ucsd.edu/patient-service-representative-express-care-142418/job/F31E085D180E6DC1C14C67BE048E7B83'},
- {id:'room',title:'Room Service Attendant',employer:'UC San Diego Health · Hillcrest',area:'Hillcrest',schedule:'Part-time: 20 hours a week',rate:26.66,hours:20,weeks:52,url:'https://employment.ucsd.edu/room-service-attendant-hillcrest-142419/job/489DFC0F1F25DF7D14843FB9B84913E3'},
- {id:'bus',title:'Student Bus Operator',employer:'San Diego MTS',area:'San Diego routes',schedule:'Full-time',rate:28.21,hours:40,weeks:52,url:'https://www.craigslist.org/view/d/san-diego-mts-bus-driver-hr-paid-cdl/1JJUyijAcYiwVNFP6xiW1n'},
- {id:'cna',title:'Certified Nurse Assistant',employer:'County of San Diego',area:'Santee',schedule:'Full-time',salary:47986,url:'https://www.governmentjobs.com/careers/sdcounty/jobs/5374505-0/certified-nurse-assistant-26461506'},
- {id:'cook',title:'Cook',employer:'UC San Diego Health · Eating Disorder Clinic',area:'Chancellor Park',schedule:'Full-time',rate:26.87,hours:40,weeks:52,url:'https://employment.ucsd.edu/cook-eating-disorder-clinic-142413/job/DDE366C9FD85A6E7648FA75E61CA0121'},
- {id:'teacher',title:'High School Math Teacher',employer:'San Diego Neighborhood of Schools',area:'San Diego',schedule:'Full-time',salary:66352,url:'https://www.edjoin.org/Home/JobPosting/2287758'},
- {id:'data',title:'Business Intelligence Analyst',employer:'UC San Diego · Student Affairs',area:'Hybrid',schedule:'Full-time',salary:80000,url:'https://employment.ucsd.edu/business-intelligence-and-planning-analyst-141484/job/98EAD6CC9BB112F147D70B66440DEFC7'},
- {id:'penguin',title:'Aquarist, Penguins',employer:'Birch Aquarium · UC San Diego',area:'La Jolla',schedule:'Full-time',rate:31.95,hours:40,weeks:52,url:'https://employment.ucsd.edu/aquarist-penguins-142072/job/1FD95E51B88C539E1B1D443BFD565FC8'}
+ {id:'psr',ind:'health',title:'Patient Service Representative',employer:'UC San Diego Health · Express Care',area:'Rancho Bernardo',schedule:'Full-time',rate:29.15,hours:40,weeks:52,url:'https://employment.ucsd.edu/patient-service-representative-express-care-142418/job/F31E085D180E6DC1C14C67BE048E7B83'},
+ {id:'room',ind:'health',title:'Room Service Attendant',employer:'UC San Diego Health · Hillcrest',area:'Hillcrest',schedule:'Part-time: 20 hours a week',rate:26.66,hours:20,weeks:52,url:'https://employment.ucsd.edu/room-service-attendant-hillcrest-142419/job/489DFC0F1F25DF7D14843FB9B84913E3'},
+ {id:'bus',ind:'transit',title:'Student Bus Operator',employer:'San Diego MTS',area:'San Diego routes',schedule:'Full-time',rate:28.21,hours:40,weeks:52,url:'https://www.craigslist.org/view/d/san-diego-mts-bus-driver-hr-paid-cdl/1JJUyijAcYiwVNFP6xiW1n'},
+ {id:'cna',ind:'health',title:'Certified Nurse Assistant',employer:'County of San Diego',area:'Santee',schedule:'Full-time',salary:47986,url:'https://www.governmentjobs.com/careers/sdcounty/jobs/5374505-0/certified-nurse-assistant-26461506'},
+ {id:'cook',ind:'health',title:'Cook',employer:'UC San Diego Health · Eating Disorder Clinic',area:'Chancellor Park',schedule:'Full-time',rate:26.87,hours:40,weeks:52,url:'https://employment.ucsd.edu/cook-eating-disorder-clinic-142413/job/DDE366C9FD85A6E7648FA75E61CA0121'},
+ {id:'teacher',ind:'education',title:'High School Math Teacher',employer:'San Diego Neighborhood of Schools',area:'San Diego',schedule:'Full-time',salary:66352,url:'https://www.edjoin.org/Home/JobPosting/2287758'},
+ {id:'data',ind:'tech',title:'Business Intelligence Analyst',employer:'UC San Diego · Student Affairs',area:'Hybrid',schedule:'Full-time',salary:80000,url:'https://employment.ucsd.edu/business-intelligence-and-planning-analyst-141484/job/98EAD6CC9BB112F147D70B66440DEFC7'},
+ {id:'penguin',ind:'leisure',title:'Aquarist, Penguins',employer:'Birch Aquarium · UC San Diego',area:'La Jolla',schedule:'Full-time',rate:31.95,hours:40,weeks:52,url:'https://employment.ucsd.edu/aquarist-penguins-142072/job/1FD95E51B88C539E1B1D443BFD565FC8'}
 ];
 const RENTALS=[
  {id:'elcajon',name:'1018 E Lexington Ave #13',area:'El Cajon',desc:'1 bed · 1 bath · 670 sq ft',total:1745,url:'https://citypm.appfolio.com/listings/detail/f60f515a-7853-4b79-896f-e02c182582fd'},
@@ -275,13 +275,14 @@ const STEPS=[
  ['loan','Loan','Your loan'],
  ['value','Value data','What it’s worth'],
  ['model','Model','Model it'],
- ['decide','Decide','Fix it & defend it']
+ ['decide','Decide','Fix it & defend it'],
+ ['crisis','Stress test','Stress test']
 ];
 
 /* ---- state ---- */
 const KEY='life-car-underwater-v3';
 function fresh(){return{v:3,step:'welcome',name:'',lastStep:'',
- job:{id:'',title:'',salary:null,url:''},
+ job:{id:'',title:'',salary:null,url:'',ind:''},
  home:{id:'',total:null,split:'2',custom:null,url:''},
  b:{ded:25,utilities:120,food:350,phone:80,health:100,fun:150,other:100,save:200},
  quiz:{v:2,i:0,a:{},done:false,b:null,why:''},
@@ -482,7 +483,7 @@ const RUBRIC=[
  ['Budget & credit','Budget is honest and explained. Compares credit choices with numbers.','Budget and credit work is complete and correct.','Mostly complete. Some numbers are wrong or unexplained.','Large parts are missing.'],
  ['Calculations','All checks correct and can redo any of them out loud.','All checks correct, with small slips explaining them.','Some checks are wrong or can’t be explained.','Few checks attempted.'],
  ['Models','Both models match the data. Explains a, b and the crossing in context, and where the model could be wrong.','Both models match. Explains a, b and the crossing in context.','One model matches, or the meaning is unclear.','Models are missing or don’t match the data.'],
- ['Decision','Clear choice with budget and model evidence. Weighs another option and its cost.','Clear choice with a number from the budget and one from the model.','A choice with little evidence.','No choice, or no reasons.'],
+ ['Decision','Clear choice with budget and model evidence. Weighs another option and its cost, and uses the stress test.','Clear choice with a number from the budget and one from the model.','A choice with little evidence.','No choice, or no reasons.'],
  ['Exhibition','Explains without reading and answers new questions with numbers.','Explains clearly and answers most questions.','Reads from the board or needs help with questions.','Can’t explain the work yet.']];
 function rubricTable(score=false){return `<div class="scroll"><table class="tbl rubric"><thead><tr><th></th><th>4</th><th>3</th><th>2</th><th>1</th>${score?'<th>Score</th>':''}</tr></thead><tbody>${RUBRIC.map(([h,...r])=>`<tr><td><b>${h}</b></td>${r.map(x=>`<td>${x}</td>`).join('')}${score?'<td>&nbsp;&nbsp;&nbsp;/ 4</td>':''}</tr>`).join('')}${score?'<tr><td colspan="5"><b>Total</b></td><td>/ 20</td></tr>':''}</tbody></table></div>`;}
 function rubric(){return `<p class="eyebrow">20 points</p><h1>How you’re graded</h1><p class="lede">Five parts, 4 points each. You’ll also show your teacher three checkpoints along the way: after steps 2, 4 and 6.</p><section class="card">${rubricTable()}</section><div style="margin-top:16px"><button class="btn" data-go="${S.lastStep||'paycheck'}">Back to my project</button></div>`;}
@@ -518,6 +519,10 @@ const QUESTIONS={
   ['dealer','What interest rates are dealers offering right now? Do you see any promotions that sound enticing? Would you take a deal on a car you didn’t want if it was cheaper and “as good”?'],
   ['terms','Compare the 3-, 5-, 7- and 10-year loans. Which has the least interest? The most? Why does that make sense?'],
   ['down20','How does a 20% down payment change your monthly payment? Which situation is most realistic for you, and why?']
+ ],
+ crisis:[
+  ['crisisWorst','Which crisis hurt your plan the most? Use at least two numbers from it.'],
+  ['crisisFix','What one change would protect you best: more savings, a different job, a cheaper car or a different loan? Try it and say what happened.']
  ],
  model:[
   ['meaning','What does it mean when the car-value curve is above the loan-balance curve? When it’s below?'],
@@ -576,7 +581,8 @@ function done(id){const c=calc();return{
  loan:c.pay!=null&&S.hand.done&&answered('loan'),
  value:c.pts.length>=5,
  model:c.solved&&(!barely(c)||stressOk()),
- decide:!!S.decision.choice&&S.decision.why.trim().length>20}[id];}
+ decide:!!S.decision.choice&&S.decision.why.trim().length>20,
+ crisis:c.solved&&chkOk('vshock',c)&&chkOk('efund',c)&&answered('crisis')}[id];}
 // Before the quiz, nothing on the page may hint at what the project is about (title, logo, step names, example).
 function intro(){return !S.quiz.done&&!S.job.title&&!S.car.name;}
 function topBar(){
@@ -596,7 +602,7 @@ function dock(){
 function render(){
  if(intro()&&!['welcome','paycheck'].includes(S.step))S.step='welcome';
  document.title=intro()?'Algebra 2 Exhibition':'Life & Car · Will you be underwater?';
- const view={welcome,paycheck,credit,car,loan,value,model,decide,report,board,rubric}[S.step]||welcome;
+ const view={welcome,paycheck,credit,car,loan,value,model,decide,crisis,report,board,rubric}[S.step]||welcome;
  app.innerHTML=topBar()+`<main id="main" tabindex="-1">${view()}</main>`+dock();
  live();
 }
@@ -626,6 +632,7 @@ function welcome(){
   <li><span><b>Value data.</b> Prices of older versions of your car. That’s data set #2.</span></li>
   <li><span><b>Model it.</b> An exponential model for value, a quadratic for the loan, and where they cross.</span></li>
   <li><span><b>Fix it &amp; defend it.</b> Change the plan, make your call, present it.</span></li>
+  <li><span><b>Stress test.</b> Run your plan through four real downturns, from the 2001 recession to the 2022 used-car boom, plus a layoff.</span></li>
  </ol>
  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn blue" data-go="${started?(S.lastStep||'paycheck'):'paycheck'}">${started?'Continue my project':'Start my project'} →</button><button class="btn alt" data-act="example">See a worked example</button></div>
  <p class="small muted" style="margin-top:14px">Your work saves in this browser. Use <b>Project ▾ → Download backup</b> before you switch devices. You’ll show your teacher three checkpoints. <button class="link" data-go="rubric">How you’re graded</button></p>
@@ -682,7 +689,7 @@ function budgetChanges(){const q=S.quiz.b;if(!q)return [];const base={...q,healt
 function paycheck(){
  if(!S.quiz.done)return quizView();
  const j=S.job;
- return `<p class="eyebrow">Step 1 of 7 · Life skills</p><h1>Your paycheck</h1>
+ return `<p class="eyebrow">Step 1 of 8 · Life skills</p><h1>Your paycheck</h1>
  <p class="lede">Before you shop for a car, find out how much money you actually have each month. Pick a real job, then a real place to live.</p>
  <div class="grid2"><div class="stack">
  ${quizResult()}
@@ -720,7 +727,7 @@ function budgetLedger(c){
 /* ---- 2. credit ---- */
 function credit(){
  const C=S.credit;
- return `<p class="eyebrow">Step 2 of 7 · Life skills</p><h1>Your credit</h1>
+ return `<p class="eyebrow">Step 2 of 8 · Life skills</p><h1>Your credit</h1>
  <p class="lede">Lenders use your credit score to decide what interest rate to give you. The rate you get in this step carries into your car loan.</p>
  <div class="grid2"><div class="stack">
  <section class="card"><h2>Your first year with a credit card</h2><div data-live="scoreTop" style="margin:10px 0 12px"></div><p class="small muted" style="margin:0">Make your choices. This is a simplified classroom simulator: the real FICO formula is secret, but these five categories and their weights are the ones FICO publishes.</p>
@@ -772,7 +779,7 @@ function payoffBox(){
 function carPic(g){if(IMG[g.id])return `<img src="${IMG[g.id]}" alt="${g.year} ${g.name}">`;return `<svg viewBox="0 0 320 180" role="img" aria-label="${g.year} ${g.name}" style="display:block;width:100%;aspect-ratio:16/10;background:#e9e5db"><path d="M40 122c0-18 8-26 30-29l28-6 30-27c6-5 12-7 20-7h52c10 0 16 3 22 9l24 25 22 5c12 3 18 11 18 24v10H40z" fill="#8a93a3"/><path d="M118 86l22-19c4-3 7-4 12-4h14v23zM176 63h24c6 0 10 2 13 5l16 18h-53z" fill="#e9e5db"/><circle cx="94" cy="128" r="21" fill="#2a3547"/><circle cx="94" cy="128" r="9" fill="#e9e5db"/><circle cx="232" cy="128" r="21" fill="#2a3547"/><circle cx="232" cy="128" r="9" fill="#e9e5db"/></svg>`;}
 function car(){
  const k=S.car;
- return `${cpBanner('credit')}<p class="eyebrow">Step 3 of 7 · Life skills</p><h1>Your car</h1>
+ return `${cpBanner('credit')}<p class="eyebrow">Step 3 of 8 · Life skills</p><h1>Your car</h1>
  <p class="lede">Pick the car you actually want, from <b>${MIN_YEAR} or newer</b>. Then add up what it costs every month besides the loan.</p>
  <div class="grid2"><div class="stack">
  <section class="card"><h2>Pick a car</h2><p class="small muted" style="margin:0 0 12px">Start with a classroom car, or bring your own listing. Edmunds and Kelley Blue Book show how an asking price compares with the market.</p>
@@ -820,7 +827,7 @@ function co2Box(c){
 function loan(){
  const c=calc(),L=S.loan;
  if(!(c.price>0))return needs('Pick your car first','The loan is built from your car’s price.','car');
- return `<p class="eyebrow">Step 4 of 7 · Data set #1</p><h1>Your loan</h1>
+ return `<p class="eyebrow">Step 4 of 8 · Data set #1</p><h1>Your loan</h1>
  <p class="lede">Choose how much to put down and how long to pay. The bank’s payoff schedule shows exactly what you owe each month. Work the first two months yourself, and the site builds the rest. That schedule is your first data set.</p>
  <div class="grid2"><div class="stack">
  <section class="card"><h2>Loan terms</h2>
@@ -882,7 +889,7 @@ function termsTable(c){
 function value(){
  const c=calc();
  if(!(c.price>0&&c.year))return needs('Pick your car first','You’ll look up older versions of the same model, so we need its model year.','car');
- return `${cpBanner('loan')}<p class="eyebrow">Step 5 of 7 · Data set #2</p><h1>What it’s worth</h1>
+ return `${cpBanner('loan')}<p class="eyebrow">Step 5 of 8 · Data set #2</p><h1>What it’s worth</h1>
  <p class="lede">How fast will your ${esc(carLabel())} lose value? Older versions of the same model tell you. A ${c.year-3} is about what your car will be in 3 years.</p>
  <div class="grid2"><div class="stack">
  <section class="card"><h2>How to collect your data</h2>
@@ -920,7 +927,7 @@ function model(){
  const box=(k,fit,label)=>`<label class="f"><span>${label}</span><input class="inp" inputmode="text" autocomplete="off" data-k="${k}" data-num data-fit="${fit}" value="${S[k.split('.')[0]][k.split('.')[1]]??''}"></label>`;
  const code=t=>`<code style="background:#f0ede6;border-radius:6px;padding:2px 7px">${t}</code>`;
  const desmos='<a href="https://www.desmos.com/calculator" target="_blank" rel="noopener">Open Desmos ↗</a>';
- return `<p class="eyebrow">Step 6 of 7 · Modeling</p><h1>Model it</h1>
+ return `<p class="eyebrow">Step 6 of 8 · Modeling</p><h1>Model it</h1>
  <p class="lede">Cars lose about the same <i>percentage</i> of their value each year, which is exponential. A loan balance falls slowly at first and faster at the end, which is close to a parabola. Guess both, run both regressions in Desmos, then solve for where they cross.</p>
  <div class="grid2"><div class="stack">
  <section class="card"><h2>1. Car value · exponential</h2>
@@ -1036,7 +1043,7 @@ function wetKpis(c){
 function decide(){
  const c=calc(),L=S.loan;
  if(!c.solved)return needs('Finish your model first','Match both regressions and solve for the crossing point. Your decision is based on that graph.','model');
- return `${cpBanner('model')}${barely(c)&&!stressOk()?'<div class="verdict info no-print" style="margin-bottom:14px">Part 4 of step 6 isn’t finished: find a loan that would put you underwater. <button class="link" data-go="model">Go back to it</button></div>':''}<p class="eyebrow">Step 7 of 7 · Decide</p><h1>Fix it &amp; defend it</h1>
+ return `${cpBanner('model')}${barely(c)&&!stressOk()?'<div class="verdict info no-print" style="margin-bottom:14px">Part 4 of step 6 isn’t finished: find a loan that would put you underwater. <button class="link" data-go="model">Go back to it</button></div>':''}<p class="eyebrow">Step 7 of 8 · Decide</p><h1>Fix it &amp; defend it</h1>
  <p class="lede">Can you change the plan so you’re underwater for less time, or not at all? Try each change, then make your call.</p>
  <div class="grid2"><div class="stack">
  <section class="card"><h2>Try a change</h2>
@@ -1068,12 +1075,87 @@ function own5Box(c){
  <p class="small muted" style="margin:10px 0 0">That’s about <b>${money(o.net/60)}</b> a month to own and drive this car.</p>`;
 }
 
+/* ---- 8. stress test: real downturns, starting 6 months after you buy ---- */
+// Market numbers are sourced (see CRISIS_SOURCES). How each kind of job was hit is a classroom estimate based on BLS industry data.
+const INDUSTRIES=[['health','Health care'],['education','Education'],['transit','Transportation'],['tech','Office & tech'],['hospitality','Restaurants & hotels'],['leisure','Entertainment & recreation'],['retail','Retail'],['construction','Construction & trades']];
+const UI_MAX=450*52/12; // California unemployment insurance: about half your pay, up to $450 a week
+const CRISIS_START=6;
+const ramp=(k,a,b,peak)=>k<a?0:k<b?peak*(k-a)/(b-a):peak;
+const CRISES=[
+ {id:'y2001',year:'2001',name:'Dot-com bust and 2001 recession',
+  what:['Tech companies that boomed in the 1990s collapsed, and office and tech jobs were cut first.','US unemployment rose from 4.3% to 6.3% over the next two years.'],
+  job:{tech:k=>k<4?'out':1,construction:k=>k<6?.9:1,retail:k=>k<6?.9:1,hospitality:k=>k<6?.9:1,leisure:k=>k<6?.9:1},
+  value:()=>1,gas:()=>1,food:()=>1},
+ {id:'y2008',year:'2008',name:'Housing crash and Great Recession',
+  what:['Banks failed after home loans went bad. Construction collapsed, and restaurants, hotels and stores cut jobs. Health care kept hiring.','California gas jumped from about $3.50 to $4.59 a gallon, then fell to $1.74 by December.','Used-car prices fell 6.3% in 2008, then rose 5.1% in 2009.'],
+  job:{construction:k=>k<6?'out':1,hospitality:k=>k<4?'out':1,retail:k=>k<6?.85:1,leisure:k=>k<12?.9:1,transit:k=>k<6?.9:1,tech:k=>k<6?.95:1},
+  value:k=>k<12?.937:k<24?.937*1.051:1,gas:k=>k<6?1.31:k<12?.5:1,food:()=>1},
+ {id:'y2020',year:'2020',name:'COVID-19 shutdown',
+  what:['In April 2020, restaurant, hotel and entertainment jobs fell 47% in one month. Hospitals and schools kept most workers.','Unemployment paid an extra $600 a week from April through July.','Used-car prices fell 11.4% in April, then recovered. Gas got cheaper while nobody was driving.'],
+  job:{hospitality:k=>k<3?'out600':1,leisure:k=>k<3?'out600':1,retail:k=>k<2?'out600':1,transit:k=>k<3?.85:1},
+  value:k=>k<2?.886:1,gas:k=>k<3?.75:1,food:()=>1},
+ {id:'y2022',year:'2021–22',name:'Used-car boom and inflation',
+  what:['Factories couldn’t get computer chips, so new cars were scarce. Used-car prices rose 45% in one year.','Grocery prices rose 13.5% in a year, the most since 1979.','California gas hit $6.34 a gallon in June 2022. Your loan rate stayed the same because it’s fixed.'],
+  job:{},value:k=>1+(k<12?.45*k/12:Math.max(0,.45*(24-k)/12)),gas:k=>1+ramp(k,0,12,.4)-ramp(k,12,24,.3),food:k=>1+ramp(k,0,12,.135)}
+,
+ {id:'laid',year:'Any year',name:'Your own bad luck: laid off for 3 months',
+  what:['Not a historical event. Even in good years, US employers lay off or fire more than 1.5 million workers every month.','You get unemployment for 3 months, then a new job at the same pay.'],
+  all:k=>k<3?'out':1,value:()=>1,gas:()=>1,food:()=>1}
+];
+const CRISIS_SOURCES='US Bureau of Labor Statistics (unemployment 2001–03; April 2020 industry jobs; grocery prices, August 2022; health care in the 2007–09 recession); Cox Automotive Manheim Used Vehicle Value Index (2008, 2009, April 2020, January 2022); EIA weekly California gas prices, 2008; AAA, June 2022; California EDD (unemployment maximum $450 a week); CARES Act ($600 a week, April–July 2020); BLS Job Openings and Labor Turnover Survey (monthly layoffs).';
+function industry(){return S.job.ind||JOBS.find(j=>j.id===S.job.id)?.ind||'';}
+function runCrisis(cr,c){
+ cr=cr||{job:{},value:()=>1,gas:()=>1,food:()=>1};const ind=industry(),jobF=cr.all||cr.job[ind]||(()=>1),months=CRISIS_START+24,r={low:0,lowAt:0,short:0,firstShort:-1,deep:0,deepAt:0,normalDeep:0,outMonths:0,wet:0,normalWet:0};
+ let cash=0;
+ for(let m=0;m<months;m++){const k=m-CRISIS_START,on=k>=0;
+  const j=on?jobF(k):1;let pay;if(j==='out'||j==='out600'){r.outMonths++;pay=Math.min(c.gross*.5,UI_MAX)+(j==='out600'?600*52/12:0);}else pay=c.takehome*j;
+  const gas=c.gasMo*(on?cr.gas(k):1),food=S.b.food*(on?cr.food(k):1);
+  const spend=c.living-S.b.food+food+(m<c.n?c.pay:0)+gas+c.ins+S.cc.maintenance;
+  cash+=pay-spend;if(m===CRISIS_START-1){r.start=cash;r.low=cash;}if(on&&cash<r.low){r.low=cash;r.lowAt=m;}if(cash<0){r.short++;if(r.firstShort<0)r.firstShort=m;}
+  const val=c.V(m/12)*(on?cr.value(k):1),gap=c.bal(m)-val,ngap=c.bal(m)-c.V(m/12);
+  if(on&&gap>r.deep){r.deep=gap;r.deepAt=m;}if(on&&ngap>r.normalDeep)r.normalDeep=ngap;if(on&&gap>.005)r.wet++;if(on&&ngap>.005)r.normalWet++;}
+ r.end=cash;return r;}
+function crisisReady(c){return c.solved&&c.carMo!=null&&c.takehome!=null&&c.living!=null;}
+function crisisCard(cr,c){const r=runCrisis(cr,c),base=runCrisis(null,c);
+ const caused=r.short>base.short,money2=x=>money(x);
+ let v;
+ if(r.short&&!caused)v=`Your plan already runs out of money in month ${base.firstShort} in a normal economy, so this downturn isn’t the main problem. Fix the plan first.`;
+ else if(r.short)v=`You’d run out of money in <b>month ${r.firstShort}</b> and be short for <b>${r.short} month${r.short>1?'s':''}</b>. At worst you’d be <b>${money2(-r.low)}</b> behind, probably on a credit card at ${CARD_APR}%.`;
+ else v=`You’d get through it without running out of money. Your savings would bottom out at <b>${money2(r.low)}</b>.`;
+ if(r.wet>r.normalWet)v+=` You’d also be underwater for <b>${r.wet} months</b> of these two years instead of ${r.normalWet}, owing up to ${money2(r.deep)} more than the car is worth.`;
+ else if(r.wet<r.normalWet)v+=` Your car’s value would help: you’d be underwater for ${r.wet} months of these two years instead of ${r.normalWet}.`;
+ return `<section class="card"><p class="eyebrow">${cr.year}</p><h2>${cr.name}</h2><ul class="small" style="margin:6px 0 12px;padding-left:20px">${cr.what.map(w=>`<li>${w}</li>`).join('')}</ul>
+ <div class="kpis"><div class="kpi ${r.outMonths?'bad':'good'}"><span>Months without your paycheck</span><strong>${r.outMonths}</strong></div><div class="kpi ${r.short?'bad':'good'}"><span>Lowest savings</span><strong>${money2(r.low)}</strong></div><div class="kpi ${r.wet>r.normalWet?'wet':'good'}"><span>Months underwater</span><strong>${r.wet} <small style="font-size:13px;font-weight:600">vs ${r.normalWet}</small></strong></div></div>
+ <div class="verdict ${r.short?'bad':r.wet>r.normalWet?'wet':'good'}" style="margin-top:12px">${v}</div></section>`;}
+function baselineCard(c){const b=runCrisis(null,c);return `<section class="card"><h2>In a normal economy</h2><p style="margin:6px 0 0">${b.short?`Your plan runs out of money in <b>month ${b.firstShort}</b> even when nothing goes wrong. Change it in step 7 before you worry about a downturn.`:`When the downturns below would start (month ${CRISIS_START}), you’d have <b>${money(b.start)}</b> saved. Two years later you’d have <b>${money(b.end)}</b>, and you’d be underwater for ${b.normalWet} of those 24 months.`}</p></section>`;}
+function crisis(){
+ const c=calc();
+ if(!c.solved)return needs('Finish your model first','The stress test uses your value model and your loan.','model');
+ if(!crisisReady(c))return needs('Finish your budget and car costs','The stress test needs your paycheck, rent and insurance.','car');
+ const ind=industry(),ready=chkOk('vshock',c)&&chkOk('efund',c);
+ return `<p class="eyebrow">Step 8 of 8 · Stress test</p><h1>Will your plan survive a bad economy?</h1>
+ <p class="lede">Your plan works when nothing goes wrong. Here’s what four real downturns, and one bad-luck layoff, would have done to it if each one started ${CRISIS_START} months after you bought the car. Change your plan in step 7 and these update.</p>
+ <div class="grid2"><div class="stack">
+ ${S.job.id==='own'?`<section class="card"><h2>What kind of job is yours?</h2><p class="small muted" style="margin:0 0 10px">Downturns hit some kinds of jobs much harder than others.</p><div class="seg">${INDUSTRIES.map(([id,l])=>`<button data-ind="${id}" aria-pressed="${ind===id}">${l}</button>`).join('')}</div></section>`:''}
+ <section class="card"><h2>Work these out first</h2>
+  <p>In 2008, used-car prices fell 6.3%. Your model says your car is worth <b>${money(c.V(1))}</b> after 1 year.</p>
+  ${checkRow('vshock','What would it be worth after a 6.3% drop?')}
+  <p style="margin-top:16px">You put <b>${money(S.b.save)}</b> into savings each month. Your rent, bills and car cost <b>${money(c.living+c.carMo)}</b> a month.</p>
+  ${checkRow('efund','After 6 months of saving, how many months could your savings cover those costs with no paycheck? (to the tenth)','none')}
+ </section>
+ <div data-live="crises">${ready?'':'<div class="verdict info">Work out both answers above to see how your plan does.</div>'}</div>
+ ${qblock('crisis')}
+ </div>
+ <aside class="sticky"><section class="card"><h2>How this works</h2><ul class="small" style="margin:6px 0 0;padding-left:20px"><li>Your job: <b>${esc(S.job.title||'—')}</b> (${(INDUSTRIES.find(x=>x[0]===ind)||['','choose a kind of job'])[1]}).</li><li>You start with $0 saved. Every month, whatever is left after rent, bills, the car and spending goes into savings. Your savings line is part of that.</li><li>You keep your habits. In real life you’d cut back, and you can say so in your answer.</li><li>If you lose your job, unemployment pays about half your pay, up to $450 a week.</li><li>Your car payment stays the same because your rate is fixed.</li></ul>
+ <p class="small muted" style="margin:12px 0 0">How hard each kind of job was hit is a classroom estimate based on government job data. Sources: ${CRISIS_SOURCES}</p></section></aside></div>`;}
+function crisisTable(c){return `<table class="tbl"><thead><tr><th>Next 2 years</th><th>No paycheck</th><th>Lowest savings</th><th>Months underwater</th></tr></thead><tbody>${[[null,{year:'Normal'}],...CRISES.map(x=>[x,x])].map(([cr,l])=>{const r=runCrisis(cr,c);return `<tr><td>${l.year}</td><td>${r.outMonths} mo</td><td style="color:${r.short?'var(--debt)':'inherit'}">${money(r.low)}</td><td>${r.wet}</td></tr>`;}).join('')}</tbody></table>`;}
+
 /* ---- report (for grading) ---- */
 function report(){
  const c=calc(),sc=barely(c)?stressCalc():null,sOk=sc&&stressOk(sc);
  const ansRow=(k,p)=>`<div class="qa-item"><b>${esc(p)}</b>${(S.ans[k]||'').trim()?`<p>${esc(S.ans[k])}</p>`:'<p class="blank">Not answered yet</p>'}</div>`;
  const ck=(id,l)=>`<div class="qa-item"><b>${esc(l)}</b><p>${S.chk[id]!=null&&S.chk[id]!==''?esc(S.chk[id]):'<span class="blank">—</span>'} ${S.chk[id+'Ok']?'✓':S.chk[id]?'✗':''}</p></div>`;
- return `<div class="no-print" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px"><button class="btn alt sm" data-go="decide">← Back to step 7</button><button class="btn sm" data-go="board">Exhibition board →</button><button class="btn alt sm" data-act="print">Print or save as PDF</button></div>
+ return `<div class="no-print" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px"><button class="btn alt sm" data-go="crisis">← Back to step 8</button><button class="btn sm" data-go="board">Exhibition board →</button><button class="btn alt sm" data-act="print">Print or save as PDF</button></div>
  <article class="card report"><p class="eyebrow">Exponential Functions Project · Report</p><h1 style="font-size:32px">${esc(S.name||'Student name')}</h1>
  <p class="muted">${esc(S.job.title||'—')} · ${esc(carLabel())} · ${money(c.price)}${S.car.url?` · <a href="${esc(S.car.url)}">listing</a>`:''}</p>
  <div class="qa-item"><b>Checkpoints</b>${Object.entries(CHECKPOINTS).map(([id,k])=>`<p>${k.n}. ${S.cp[id]?`Signed by ${esc(S.cp[id].by)}, ${esc(S.cp[id].at)}${S.cp[id].left?` (${S.cp[id].left} unfinished)`:''} <span class="muted small">${esc(S.cp[id].snap)}</span>`:'<span class="blank">Not signed</span>'}</p>`).join('')}</div>
@@ -1100,8 +1182,9 @@ function report(){
  ${S.decision.why?`<p style="white-space:pre-wrap">${esc(S.decision.why)}</p>`:''}
  ${S.decision.visitor?`<div class="qa-item"><b>Why not a longer loan?</b><p>${esc(S.decision.visitor)}</p></div>`:''}
  ${c.own5&&c.solved?`<p>5-year true cost: <b>${money(c.own5.net)}</b></p>`:''}
+ <h2>8. Stress test</h2>${crisisReady(c)&&c.solved?crisisTable(c):'<p class="blank">Not done yet</p>'}${ck('vshock','Value after a 6.3% drop')}${ck('efund','Months of costs my savings cover')}${QUESTIONS.crisis.map(([k,p])=>ansRow(k,p)).join('')}
  <h2>Score</h2>${rubricTable(true)}
- <p class="small muted" style="margin-top:20px">Sources: Experian State of the Automotive Finance Market Q1 2026 (loan rates); myFICO (score categories); EPA (8,887 g CO₂ per gallon); San Diego sales tax ${SALES_TAX}%.</p>
+ <p class="small muted" style="margin-top:20px">Sources: Experian State of the Automotive Finance Market Q1 2026 (loan rates); ${CRISIS_SOURCES} myFICO (score categories); EPA (8,887 g CO₂ per gallon); San Diego sales tax ${SALES_TAX}%.</p>
  </article>`;
 }
 
@@ -1126,6 +1209,7 @@ function board(){
   <div>${c.solved?`${crossChart(c)}${crossLegend}<div style="margin-top:12px">${wetVerdict(c)}</div><div style="margin-top:12px">${wetKpis(c)}</div>`:crossLocked()}
   ${sOk?`<div style="margin-top:18px"><h3>What would put me underwater?</h3><p class="small muted" style="margin:0 0 6px">Same car, different loan: ${stressSummary()}.</p>${crossChart(sc)}<div style="margin-top:8px">${wetVerdict(sc)}</div>${S.ans.broke?`<p class="quote" style="font-size:15px">${esc(S.ans.broke)}</p>`:''}</div>`:''}
   ${c.own5&&c.solved?`<p class="small" style="margin-top:12px">True cost of owning it for 5 years: <b>${money(c.own5.net)}</b> (about ${money(c.own5.net/60)} a month). CO₂: ${c.co2Yr?.toFixed(1)} metric tons a year.</p>`:''}
+  ${crisisReady(c)&&c.solved?`<div style="margin-top:18px"><h3>If a downturn hit</h3>${crisisTable(c)}${S.ans.crisisFix?`<p class="quote" style="font-size:15px;margin-top:10px">${esc(S.ans.crisisFix)}</p>`:''}</div>`:''}
   <p class="small muted" style="margin-top:10px">Data: car listing ${host(S.car.url)?`<a href="${esc(S.car.url)}">${esc(host(S.car.url))}</a>`:'(link not recorded)'}; ${c.pts.length} value listings${S.dataSource==='practice'?' (practice set)':''}; loan rates from Experian Q1 2026; San Diego sales tax ${SALES_TAX}%.</p></div>
  </div></article>`;
 }
@@ -1138,6 +1222,8 @@ const CHECKS={
  double:{want:()=>35,tol:1,good:()=>`Right: 1.02³⁵ ≈ 2.00, so in about 35 months (about 3 years) $2,500 becomes $5,000.`,hint:g=>g<35?`Not yet. 1.02^${Math.round(g)} = ${(1.02**g).toFixed(2)}. Keep going until it reaches 2.`:`Too far. 1.02^${Math.round(g)} = ${(1.02**g).toFixed(2)}. Find when it first reaches 2.`},
  tanks:{want:c=>c.tanks,tol:.1,good:c=>`Right: ${S.cc.miles} ÷ ${c.mpg} = ${c.gallons.toFixed(1)} gallons, ÷ ${c.tank} gal per tank = ${c.tanks.toFixed(1)} tanks.`,hint:(g,c)=>c.tank>0?`First find gallons: miles ÷ MPG. Then divide by the tank size (${c.tank} gal).`:'Enter your tank size in the listing first.'},
  vpt:{want:c=>c.V(3),tol:c=>Math.max(3,.0025*c.V(3)),good:c=>`Right: V(3) = ${money(c.a)}(${(+c.b).toFixed(4)})³ ≈ ${money(c.V(3))}.`,hint:(g,c)=>Math.abs(g-c.a*c.b*3)<c.a*.004?'That’s a · b · 3. The 3 is an exponent: b × b × b.':Math.abs(g-(c.a*c.b)**3)<(c.a*c.b)**3*.01?'Only b is raised to the 3rd power. Do b³ first, then multiply by a.':Math.abs(g-c.V(2))<c.V(2)*.004?'That’s V(2). Multiply by b one more time.':Math.abs(g-c.a*(1-3*(1-c.b)))<c.a*.004?'You took off the same dollar amount each year. It’s a percent of what’s left, so multiply by b three times.':'Find b³ first, then multiply by a.'},
+ vshock:{want:c=>c.V(1)*.937,tol:c=>Math.max(2,c.V(1)*.002),good:c=>`Right: ${money(c.V(1))} × 0.937 = ${money(c.V(1)*.937)}. Losing 6.3% means keeping 93.7%.`,hint:(g,c)=>Math.abs(g-c.V(1)*.063)<c.V(1)*.003?'That’s how much it lost. What’s it worth after the drop?':Math.abs(g-(c.V(1)-6.3))<5?'6.3% isn’t $6.30. Change it to a decimal first.':Math.abs(g-c.V(1)*1.063)<c.V(1)*.003?'That’s a 6.3% increase. Prices fell.':'Multiply by 1 − 0.063.'},
+ efund:{want:c=>c.living+c.carMo>0?6*S.b.save/(c.living+c.carMo):null,tol:.051,good:c=>`Right: 6 × ${money(S.b.save)} = ${money(6*S.b.save)}, and ${money(6*S.b.save)} ÷ ${money(c.living+c.carMo)} ≈ ${(6*S.b.save/(c.living+c.carMo)).toFixed(1)} months. Many money guides suggest saving 3 to 6 months of costs.`,hint:(g,c)=>Math.abs(g-6*S.b.save)<1?'That’s how much you saved. How many months of costs does it cover?':'Find your total savings first (6 months × what you save), then divide by your monthly costs.'},
  scross:{tol:1,want:()=>{const r=crossRange(stressCalc()),v=num(S.chk.scross);return r==null?null:Math.min(r[1],Math.max(r[0],v??r[0]));},good:()=>{const sc=stressCalc();return `Yes. The models cross about ${(modelCross(sc)/12).toFixed(2)} years in, and the bank’s exact schedule says month ${sc.dryAt}.`;},hint:g=>CHECKS.cross.hint(g,stressCalc())},
  cross:{tol:1,want:c=>{const r=crossRange(c),v=num(S.chk.cross);return r==null?null:Math.min(r[1],Math.max(r[0],v??r[0]));},
   good:c=>c.dryAt?`Yes. The models cross about ${(modelCross(c)/12).toFixed(2)} years in, and the bank’s exact schedule says month ${c.dryAt}.`:'Yes. The car is always worth more than you owe.',
@@ -1163,6 +1249,7 @@ function live(){
    put('cross',c.solved?crossChart(c):crossLocked());put('crosslegend',c.solved?crossLegend:'');put('wet',c.solved?wetVerdict(c)+(barely(c)&&!stressOk()?'<p class="small" style="margin:10px 0 0">There’s one more part: <b>4. Break it</b>.</p>':''):'');put('wetkpis',c.solved?wetKpis(c):'');}
  for(const id of Object.keys(CHECKPOINTS))if(S.step===id)put('cp-'+id,cpItems(id,c));
  if(S.step==='decide'&&c.solved){put('cross',crossChart(c));put('wet',wetVerdict(c));put('wetkpis',wetKpis(c));}
+ if(S.step==='crisis'&&crisisReady(c))put('crises',chkOk('vshock',c)&&chkOk('efund',c)?baselineCard(c)+CRISES.map(cr=>crisisCard(cr,c)).join(''):'<div class="verdict info">Work out both answers above to see how your plan does.</div>');
  if(S.step==='decide'){put('buywarn',S.decision.choice==='buy'&&c.left!=null&&c.left<0?`<div class="verdict bad" style="margin-bottom:12px">This plan leaves you <b>${money(c.left)}</b> a month. If you still want to buy it, explain how you’d cover that, or change the plan above.</div>`:'');put('compare',compareTable());put('own5',own5Box(c));}
  const d=document.querySelectorAll('[data-dock]');if(d.length){const tmp=document.createElement('div');tmp.innerHTML=dock();tmp.querySelectorAll('[data-dock]').forEach((el,i)=>{if(d[i]){d[i].textContent=el.textContent;d[i].previousElementSibling.textContent=el.previousElementSibling.textContent;}});}
 }
@@ -1182,7 +1269,7 @@ app.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.go){go(d.go);return;}
  if(d.quiz!=null){const z=S.quiz;z.a[QUIZ[z.i][0]]=+d.quiz;if(z.i<QUIZ.length-1)z.i++;else{const was=intro();z.done=true;z.b=quizBudget().b;Object.assign(S.b,z.b);if(was)S.step='welcome';}save();render();scrollTo({top:0,behavior:'instant'});$('#main')?.focus({preventScroll:true});return;}
- if(d.job){if(d.job==='own'){if(S.job.id!=='own')S.job={id:'own',title:'',salary:null,url:''};}else{const j=JOBS.find(x=>x.id===d.job);S.job={id:j.id,title:j.title,salary:jobSalary(j),url:j.url};}save();render();return;}
+ if(d.job){if(d.job==='own'){if(S.job.id!=='own')S.job={id:'own',title:'',salary:null,url:''};}else{const j=JOBS.find(x=>x.id===d.job);S.job={id:j.id,title:j.title,salary:jobSalary(j),url:j.url,ind:j.ind};}save();render();return;}
  if(d.home){const r=RENTALS.find(x=>x.id===d.home);S.home={...S.home,id:r.id,total:r.total,url:r.url};save();render();return;}
  if(d.split){S.home.split=d.split;save();render();return;}
  if(d.cr){S.credit[d.cr]=d.v;save();render();return;}
@@ -1190,6 +1277,7 @@ app.addEventListener('click',async e=>{
   S.hand=fresh().hand;S.stress=fresh().stress;delete S.cp.loan;delete S.cp.model;S.chk.handTried=false;for(const k of ['firstInt','p1','b1','i2','p2','b2','vpt','scross']){delete S.chk[k];delete S.chk[k+'Tried'];delete S.chk[k+'Ok'];}
   if(d.car==='own'){S.car={id:'own',name:'',year:null,price:null,mpg:null,tank:null,url:''};}else{const g=GARAGE.find(x=>x.id===d.car);S.car={id:g.id,name:g.name,year:g.year,price:g.price,mpg:g.mpg,tank:g.tank,url:''};}S.data=[];S.dataSource='';S.fit={a:null,b:.85,tried:false,shown:false};S.quad={a:null,b:null,tried:false,shown:false};S.solved=null;S.base=null;for(const k of ['tanks','cross','lose']){S.chk[k+'Tried']=false;S.chk[k+'Ok']=false;}save();render();return;}
  if(d.term){S.loan.term=+d.term;S.quad={a:null,b:null,tried:false,shown:false};save();render();return;}
+ if(d.ind){S.job.ind=d.ind;save();render();return;}
  if(d.sterm){S.stress.term=+d.sterm;S.stress.quad={a:null,b:null};save();render();return;}
  if(d.sovr){S.stress.ovr=d.sovr;save();render();return;}
  if(d.sroll){S.stress.roll=d.sroll==='1';save();render();return;}

@@ -1,7 +1,7 @@
 # life-and-car-exhibition
 An interactive Algebra 2 exhibition (Exponential Functions Project) about buying a first car, credit, budgeting, and modeling with data.
 
-**index.html** is the 7-step project, built around one question: *will you be underwater on your first car?*
+**index.html** is the 8-step project, built around one question: *will you be underwater on your first car?*
 
 1. **Paycheck**: a 15-question habits quiz about teen spending, with no dollar amounts and no mention of the car until it is finished, sets living costs, then a real San Diego job and rental give take-home pay and a monthly budget. The report shows any number a student changes afterward
 2. **Credit**: a simplified score simulator using FICO's five published category weights (the simulated tier sets the loan APR), 24% APR credit card checks, a doubling-time question, a payoff simulator, and research on a real card
@@ -10,6 +10,7 @@ An interactive Algebra 2 exhibition (Exponential Functions Project) about buying
 5. **Value data**: asking prices for older model years of the same car. This is data set #2
 6. **Model it**: exponential V(t) = a·bᵗ for value and quadratic D(t) = pt² + qt + c for the balance. Students guess with sliders, run both regressions in Desmos, enter the results, find V(3) by hand, and solve for the crossing before the site shows the underwater graph. The value model must match the regression on their own data; the loan model is judged by its biggest miss in dollars. Students whose plan is never underwater (or for under 12 months) get a fourth part, "Break it": build a loan that is underwater for at least a year, model it, and solve for its crossing
 7. **Fix it & defend it**: what-if changes, original vs. now, a five-year true cost, a decision, and a visitor question
+8. **Stress test**: the student's final plan runs through four real downturns (2001 recession, 2008 Great Recession, 2020 COVID shutdown, 2021–22 used-car boom and inflation) plus a 3-month layoff, each starting 6 months after the purchase. Students first find their car's value after a 6.3% drop and how many months their savings would cover, then see months without pay, lowest savings and months underwater for each. Market numbers are sourced (BLS, Cox Automotive Manheim index, EIA, AAA, California EDD, CARES Act); how hard each kind of job was hit is a classroom estimate based on BLS industry data (`CRISES` in the code)
 
 The written questions from the original Google Doc are built into each step. **Project ▾ → My report** prints every answer and check for grading. **Exhibition board** is the poster. **How you're graded** is a 20-point rubric (`RUBRIC` in the code), also printed at the end of the report.
 
