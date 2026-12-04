@@ -490,6 +490,8 @@ function rubric(){return `<p class="eyebrow">20 points</p><h1>How you’re grade
 // a re-solved model must not leave an old answer in step 7's "Original" column
 function rebase(){const b=S.base;if(!b)return;const now={price:S.car.price,L:{...S.loan}};
  S.car.price=b.price;Object.assign(S.loan,{down:b.down,term:b.term,override:b.override||null,roll:b.roll});S.base=snapshot();S.car.price=now.price;S.loan=now.L;}
+// The plan as it was when the student solved the crossing (before step 7 changes). Null if unchanged.
+function origCalc(){const b=S.base;if(!b||(b.price===num(S.car.price)&&b.down===(num(S.loan.down)||0)&&b.term===S.loan.term&&(b.override||null)===(S.loan.override||null)&&b.roll===S.loan.roll))return null;return calc({...S,car:{...S.car,price:b.price},loan:{...S.loan,down:b.down,term:b.term,override:b.override||null,roll:b.roll}});}
 function snapshot(){const c=calc();return{price:c.price,down:c.down,term:S.loan.term,apr:c.apr,tier:c.tier.label,roll:S.loan.roll,pay:c.pay,interest:c.interest,wet:c.wetMonths,dryAt:c.dryAt,deepest:c.deepest,left:c.left,override:S.loan.override,net5:c.own5?.net};}
 function carLabel(){return [S.car.year,S.car.name].filter(Boolean).join(' ')||'Your car';}
 
@@ -914,12 +916,29 @@ function scatter(c,withModel=false){
 }
 
 /* ---- 6. model ---- */
+// After step 7 changes the loan, step 6 shows the work the student did for the original plan instead of a blank model.
+function modelSaved(c,o){
+ return `<p class="eyebrow">Step 6 of 8 · Modeling</p><h1>Model it</h1>
+ <div class="verdict info" style="margin-bottom:16px">You changed your plan in step 7: now <b>${o.n===c.n?'':c.n+' months, '}${money(c.down)} down</b>. Your models below are saved for your <b>original plan</b> (${o.n} months, ${money(o.down)} down), which is the one you solved. <button class="link" data-act="reset-plan">Go back to my original plan</button> to change them.</div>
+ <div class="grid2"><div class="stack">
+ <section class="card"><h2>Your models</h2>
+  <p class="eq" style="margin:6px 0">V(t) = <span class="n">${money(o.a)}</span>(<span class="n">${(+o.b).toFixed(4)}</span>)<sup>t</sup> <span class="small muted" style="font-style:normal;font-family:var(--font)">car value · R² = ${o.fitR2?.toFixed(3)??'—'}</span></p>
+  ${solvedLine()}
+  <p style="margin:10px 0 0">Percent lost each year: <b>${esc(S.chk.lose??'—')}%</b> ✓ · V(3) by hand: <b>${money(num(S.chk.vpt),2)}</b> ✓ · Above water for good in <b>month ${esc(S.solved.month)}</b> ✓</p>
+ </section>
+ ${stressCard()}
+ ${qblock('model')}
+ ${cpCard('model')}
+ </div>
+ <aside class="sticky"><section class="card"><h2>Value vs. what you owe</h2><p class="small muted" style="margin:0 0 6px">${esc(carLabel())} · original plan · ${o.n}-month loan at ${o.apr}%</p>${crossChart(o)}${crossLegend}<div style="margin-top:12px">${wetVerdict(o)}</div><div style="margin-top:12px">${wetKpis(o)}</div></section></aside></div>`;
+}
 function model(){
  const c=calc();
  if(!(c.price>0&&c.year))return needs('Pick your car first','Your models are built from your car and your loan.','car');
  if(c.pts.length<3)return needs('You need value data first','Add at least 3 listings (6 is better) so there’s something to model.','value');
  if(!S.hand.done&&!S.solved)return needs('Work two months of your loan first','The loan model is built from your payoff schedule. Finish the first two months in step 4.','loan');
  initStress();
+ const o=S.solved&&c.solved?origCalc():null;if(o)return modelSaved(c,o);
  if(S.fit.a==null){S.fit.a=Math.round(c.price/100)*100;save();}
  if(S.quad.b==null){S.quad.b=0;S.quad.a=0;save();}
  const amax=Math.round(niceMax(Math.max(...c.pts.map(p=>p.v),c.price)*1.6)/100)*100;
@@ -1122,12 +1141,12 @@ function crisisCard(cr,c){const r=runCrisis(cr,c),base=runCrisis(null,c);
  if(r.short&&!caused)v=`Your plan already runs out of money in month ${base.firstShort} in a normal economy, so this downturn isn’t the main problem. Fix the plan first.`;
  else if(r.short)v=`You’d run out of money in <b>month ${r.firstShort}</b> and be short for <b>${r.short} month${r.short>1?'s':''}</b>. At worst you’d be <b>${money2(-r.low)}</b> behind, probably on a credit card at ${CARD_APR}%.`;
  else v=`You’d get through it without running out of money. Your savings would bottom out at <b>${money2(r.low)}</b>.`;
- if(r.wet>r.normalWet)v+=` You’d also be underwater for <b>${r.wet} months</b> of these two years instead of ${r.normalWet}, owing up to ${money2(r.deep)} more than the car is worth.`;
- else if(r.wet<r.normalWet)v+=` Your car’s value would help: you’d be underwater for ${r.wet} months of these two years instead of ${r.normalWet}.`;
+ if(r.wet>r.normalWet)v+=` You’d also be underwater for <b>${r.wet} month${r.wet===1?'':'s'}</b> of these two years instead of ${r.normalWet}, owing up to ${money2(r.deep)} more than the car is worth.`;
+ else if(r.wet<r.normalWet)v+=` Your car’s value would help: you’d be underwater for ${r.wet} month${r.wet===1?'':'s'} of these two years instead of ${r.normalWet}.`;
  return `<section class="card"><p class="eyebrow">${cr.year}</p><h2>${cr.name}</h2><ul class="small" style="margin:6px 0 12px;padding-left:20px">${cr.what.map(w=>`<li>${w}</li>`).join('')}</ul>
  <div class="kpis"><div class="kpi ${r.outMonths?'bad':'good'}"><span>Months without your paycheck</span><strong>${r.outMonths}</strong></div><div class="kpi ${r.short?'bad':'good'}"><span>Lowest savings</span><strong>${money2(r.low)}</strong></div><div class="kpi ${r.wet>r.normalWet?'wet':'good'}"><span>Months underwater</span><strong>${r.wet} <small style="font-size:13px;font-weight:600">vs ${r.normalWet}</small></strong></div></div>
  <div class="verdict ${r.short?'bad':r.wet>r.normalWet?'wet':'good'}" style="margin-top:12px">${v}</div></section>`;}
-function baselineCard(c){const b=runCrisis(null,c);return `<section class="card"><h2>In a normal economy</h2><p style="margin:6px 0 0">${b.short?`Your plan runs out of money in <b>month ${b.firstShort}</b> even when nothing goes wrong. Change it in step 7 before you worry about a downturn.`:`When the downturns below would start (month ${CRISIS_START}), you’d have <b>${money(b.start)}</b> saved. Two years later you’d have <b>${money(b.end)}</b>, and you’d be underwater for ${b.normalWet} of those 24 months.`}</p></section>`;}
+function baselineCard(c){const b=runCrisis(null,c);return `<section class="card"><h2>In a normal economy</h2><p style="margin:6px 0 0">${b.short?`Your plan runs out of money in <b>month ${b.firstShort}</b> even when nothing goes wrong. Change it in step 7 before you worry about a downturn.`:`When the downturns below would start (month ${CRISIS_START}), you’d have <b>${money(b.start)}</b> saved: your ${money(S.b.save)} savings line plus whatever was left over each month. Two years later you’d have <b>${money(b.end)}</b>, and you’d be underwater for ${b.normalWet} of those 24 months.`}</p></section>`;}
 function crisis(){
  const c=calc();
  if(!c.solved)return needs('Finish your model first','The stress test uses your value model and your loan.','model');
@@ -1152,11 +1171,11 @@ function crisisTable(c){return `<table class="tbl"><thead><tr><th>Next 2 years</
 
 /* ---- report (for grading) ---- */
 function report(){
- const c=calc(),sc=barely(c)?stressCalc():null,sOk=sc&&stressOk(sc);
+ const c=calc(),sc=barely(c)?stressCalc():null,sOk=sc&&stressOk(sc),o=origCalc()||c,moved=o!==c;
  const ansRow=(k,p)=>`<div class="qa-item"><b>${esc(p)}</b>${(S.ans[k]||'').trim()?`<p>${esc(S.ans[k])}</p>`:'<p class="blank">Not answered yet</p>'}</div>`;
  const ck=(id,l)=>`<div class="qa-item"><b>${esc(l)}</b><p>${S.chk[id]!=null&&S.chk[id]!==''?esc(S.chk[id]):'<span class="blank">—</span>'} ${S.chk[id+'Ok']?'✓':S.chk[id]?'✗':''}</p></div>`;
- return `<div class="no-print" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px"><button class="btn alt sm" data-go="crisis">← Back to step 8</button><button class="btn sm" data-go="board">Exhibition board →</button><button class="btn alt sm" data-act="print">Print or save as PDF</button></div>
- <article class="card report"><p class="eyebrow">Exponential Functions Project · Report</p><h1 style="font-size:32px">${esc(S.name||'Student name')}</h1>
+ return `<div class="no-print" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px"><button class="btn alt sm" data-go="crisis">← Back to step 8</button><button class="btn sm" data-go="board">Exhibition board →</button><button class="btn alt sm" data-act="print">Print or save as PDF</button><label class="f" style="margin:0;flex:1;min-width:200px"><input class="inp" data-k="name" placeholder="Type your name for the report" value="${esc(S.name)}"></label></div>
+ <article class="card report"><p class="eyebrow">Exponential Functions Project · Report</p><h1 style="font-size:32px" data-live="rname">${esc(S.name||'Student name')}</h1>
  <p class="muted">${esc(S.job.title||'—')} · ${esc(carLabel())} · ${money(c.price)}${S.car.url?` · <a href="${esc(S.car.url)}">listing</a>`:''}</p>
  <div class="qa-item"><b>Checkpoints</b>${Object.entries(CHECKPOINTS).map(([id,k])=>`<p>${k.n}. ${S.cp[id]?`Signed by ${esc(S.cp[id].by)}, ${esc(S.cp[id].at)}${S.cp[id].left?` (${S.cp[id].left} unfinished)`:''} <span class="muted small">${esc(S.cp[id].snap)}</span>`:'<span class="blank">Not signed</span>'}</p>`).join('')}</div>
  <h2>1. Paycheck</h2><p>Gross ${money(c.gross)}/mo · take-home ${money(c.takehome)}/mo · rent share ${money(c.rent)} · car payment is ${pct(c.payShare)} of take-home.</p>
@@ -1167,20 +1186,21 @@ function report(){
  ${ansRow('cardReq','Requirements to be approved')}${ansRow('cardPerks','Benefits / promotions')}${QUESTIONS.credit.map(([k,p])=>ansRow(k,p)).join('')}
  <h2>3. Car</h2><p>${esc(carLabel())} · ${c.mpg||'—'} mpg · insurance ${money(num(S.cc.premium))} per 6 months · gas ${money(c.gasMo)}/mo · ${c.co2Yr?.toFixed(1)??'—'} t CO₂/yr.</p>
  ${ck('tanks','Tanks of gas per month')}${QUESTIONS.car.map(([k,p])=>ansRow(k,p)).join('')}
- <h2>4. Loan</h2><p>${money(c.financed)} at ${c.apr}% for ${c.n} months → ${money(c.pay,2)}/mo, ${money(c.interest)} interest.</p>
- ${c.terms.length?`<table class="tbl"><thead><tr><th>Years</th><th>Total interest</th><th>Total payments</th></tr></thead><tbody>${c.terms.map(t=>`<tr><td>${t.n/12}</td><td>${money(t.int)}</td><td>${money(t.total)}</td></tr>`).join('')}</tbody></table>`:''}
+ <h2>4. Loan</h2><p>${moved?'My original plan: ':''}${money(o.financed)} at ${o.apr}% for ${o.n} months → ${money(o.pay,2)}/mo, ${money(o.interest)} interest.${moved?' <span class="muted small">(I changed it in step 7.)</span>':''}</p>
+ ${o.terms.length?`<table class="tbl"><thead><tr><th>Years</th><th>Total interest</th><th>Total payments</th></tr></thead><tbody>${o.terms.map(t=>`<tr><td>${t.n/12}</td><td>${money(t.int)}</td><td>${money(t.total)}</td></tr>`).join('')}</tbody></table>`:''}
  ${S.hand.rows?`<div class="qa-item"><b>First two months, by hand ✓ <span class="muted small">(${money(S.hand.rows.start,2)} at ${S.hand.rows.apr}%, ${S.hand.tries} ${S.hand.tries===1?'try':'tries'})</span></b>${handTable(S.hand.rows)}</div>`:'<p class="blank">First two months not worked yet</p>'}${QUESTIONS.loan.map(([k,p])=>ansRow(k,p)).join('')}
  <h2>5–6. Data &amp; models</h2><p>${c.pts.length} value listings${S.dataSource==='practice'?' (practice set)':''}.</p>
  <p class="eq">V(t) = <span class="n">${money(c.a)}</span>(<span class="n">${(+c.b).toFixed(3)}</span>)<sup>t</sup> <span class="small muted" style="font-style:normal">R² = ${c.fitR2?.toFixed(3)??'—'}</span></p>
  ${solvedLine()}
  ${ck('lose','Percent of value lost per year')}${ck('vpt','V(3), by hand')}
  <div class="qa-item"><b>Crossing I solved for (month above water for good)</b><p>${c.solved?esc(S.solved.month)+' ✓':'<span class="blank">Not solved yet</span>'}</p></div>
- ${c.solved?`${crossChart(c)}${crossLegend}<div style="margin-top:10px">${wetVerdict(c)}</div>`:''}
+ ${c.solved?`${moved?'<p class="small muted" style="margin:10px 0 4px">My original plan, before step 7:</p>':''}${crossChart(o)}${crossLegend}<div style="margin-top:10px">${wetVerdict(o)}</div>`:''}
  ${barely(c)?`<div class="qa-item"><b>Break it: a loan that would put me underwater</b>${sOk?`<p>${stressSummary()}. Solved: above water for good in month ${esc(S.stress.solved.month)} ✓</p>${crossChart(sc)}${crossLegend}<p>${wetVerdict(sc)}</p>`:'<p class="blank">Not solved yet</p>'}</div>${ansRow('broke','What broke?')}`:''}
  ${QUESTIONS.model.map(([k,p])=>ansRow(k,p)).join('')}
  <h2>7. Decision</h2><p><b>${{buy:'Buy it with this plan',save:'Save up first',change:'Choose a cheaper car',skip:'Skip the car for now'}[S.decision.choice]||'<span class="blank">Not chosen</span>'}</b></p>
  ${S.decision.why?`<p style="white-space:pre-wrap">${esc(S.decision.why)}</p>`:''}
  ${S.decision.visitor?`<div class="qa-item"><b>Why not a longer loan?</b><p>${esc(S.decision.visitor)}</p></div>`:''}
+ ${moved&&c.solved?`<div class="qa-item"><b>My new plan</b><p>${money(c.financed)} at ${c.apr}% for ${c.n} months → ${money(c.pay,2)}/mo, ${money(c.interest)} interest.</p>${compareTable()}<div style="margin-top:10px">${crossChart(c)}${crossLegend}</div><div style="margin-top:10px">${wetVerdict(c)}</div></div>`:''}
  ${c.own5&&c.solved?`<p>5-year true cost: <b>${money(c.own5.net)}</b></p>`:''}
  <h2>8. Stress test</h2>${crisisReady(c)&&c.solved?crisisTable(c):'<p class="blank">Not done yet</p>'}${ck('vshock','Value after a 6.3% drop')}${ck('efund','Months of costs my savings cover')}${QUESTIONS.crisis.map(([k,p])=>ansRow(k,p)).join('')}
  <h2>Score</h2>${rubricTable(true)}
@@ -1234,7 +1254,7 @@ function fb(id,c){const v=num(S.chk[id]);if(v==null||!S.chk[id+'Tried'])return '
 function live(){
  const c=calc();
  for(const id of Object.keys(CHECKS))put('fb-'+id,fb(id,c));
- put('budget',budgetLedger(c));
+ put('budget',budgetLedger(c));if(S.step==='report')put('rname',esc(S.name||'Student name'));
  put('carcost',carCost(c));put('co2',co2Box(c));
  put('yearwarn',c.year&&c.year<MIN_YEAR?`<div class="verdict bad" style="margin-top:12px">This project needs a car from ${MIN_YEAR} or newer.</div>`:'');
  if(S.step==='credit'){put('score',scoreBox(c));put('scoreTop',scoreTop());put('utilOut',`${S.credit.util}% · ${money(S.credit.util*10)}`);put('payAmtOut',money(S.credit.payAmt));put('payoff',payoffBox());}
@@ -1299,7 +1319,7 @@ app.addEventListener('click',async e=>{
  if(a==='clearrows'){if(await ask('Remove all your listings?','Remove all')){S.data=[];S.dataSource='';save();render();}return;}
  if(a==='practice'){S.data=practiceData();S.dataSource='practice';save();render();toast('Practice data loaded');return;}
  if(a==='copyval'||a==='copybal'){const c=calc(),rows=a==='copyval'?c.pts.slice().sort((x,y)=>x.t-y.t).map(p=>p.t+'\t'+p.v):c.balPts.map(p=>p.t+'\t'+p.v.toFixed(2));await copyText(rows.join('\n'));return;}
- if(a==='reset-plan'){const b=S.base;if(b){S.car.price=b.price;S.loan.down=b.down;S.loan.term=b.term;S.loan.override=b.override||null;S.loan.roll=b.roll;save();render();}return;}
+ if(a==='reset-plan'){const b=S.base;if(b){S.car.price=b.price;S.loan.down=b.down;S.loan.term=b.term;S.loan.override=b.override||null;S.loan.roll=b.roll;if(S.solved)S.quad={a:S.solved.p,b:S.solved.q,tried:true,shown:false};save();render();}return;}
  if(a==='print'){try{print();}catch{}toast('If nothing opened, press Ctrl+P / ⌘P');return;}
  if(a==='menu'){menu();return;}
  if(a==='example'){if((S.job.title||S.car.name)&&!await ask('Load the worked example? It replaces your current project. Download a backup first if you need it.','Load example'))return;S=example();save();go('paycheck');toast('Worked example loaded');return;}
