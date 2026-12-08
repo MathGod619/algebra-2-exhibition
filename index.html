@@ -277,9 +277,13 @@ const OTHER_DRIVE=[[25,'Hardly at all','about 25 miles a week'],[60,'Some','abou
 function workDays(s=S){const j=JOBS.find(x=>x.id===s.job.id);return j?Math.min(5,Math.ceil(j.hours/8)):5;}
 function milesOf(s){const c=num(s.cc.commute),o=num(s.cc.drive);return c==null||o==null?null:Math.round((2*c*workDays(s)+o)*52/12);}
 // AAA Your Driving Costs 2025: maintenance, repairs and tires, per mile (hybrids are cheaper)
-function maintRate(s=S){return ['prius','niro'].includes(s.car.id)?.0975:.1104;}
+function maintRate(s=S){return s.car.ev?.1007:['prius','niro'].includes(s.car.id)?.0975:.1104;}
 function premGas(s=S){return s.car.id==='qx60'||!!s.car.premGas;}
 function premiumOf(s){const a=INS_AGE.find(x=>x[0]===s.cc.age),r=INS_REC.find(x=>x[0]===s.cc.rec);return a&&r?Math.round(a[2]*r[2]/2):null;}
+// Electric cars. Home: SDG&E residential average, 45.5¢/kWh (CPUC Public Advocates Office, June 2026).
+// Public fast charging: Electrify America California average, 66¢/kWh (DCFCTracker, Dec 2026).
+const CHARGE=[['home','At home','your building has a charger or an outlet you can use',.455],['public','Public fast chargers','like Electrify America',.66],['mix','Half and half','',(.455+.66)/2]];
+const CO2_PER_KWH=.194; // kg CO2 per kWh, California grid (EPA eGRID2023, CAMX: 428 lb/MWh)
 const CO2_PER_GAL=8.887;    // kg CO2 per gallon of gasoline (EPA)
 const CARD_APR=24;          // from the original project
 const STEPS=[
@@ -302,7 +306,7 @@ function fresh(){return{v:3,step:'welcome',name:'',lastStep:'',
  quiz:{v:2,i:0,a:{},done:false,b:null,why:''},
  credit:{pay:'ontime',util:20,apps:'1',mix:'card',payAmt:100,card:{name:'',url:'',apr:'',fee:''}},
  car:{id:'',name:'',year:null,price:null,mpg:null,tank:null,url:''},
- cc:{age:null,rec:null,commute:null,drive:null},
+ cc:{age:null,rec:null,commute:null,drive:null,charge:null},
  loan:{down:0,term:72,roll:true,fees:500,override:null},
  data:[],dataSource:'',
  fit:{a:null,b:.85,tried:false,shown:false},
@@ -383,10 +387,17 @@ function calc(s=S){
  o.tier=s.loan.override?TIERS.find(t=>t.id===s.loan.override):o.myTier;
  o.price=num(s.car.price);o.mpg=num(s.car.mpg);o.year=num(s.car.year);o.tank=num(s.car.tank);
  o.miles=milesOf(s);o.gasPrice=premGas(s)?GAS_PRICE.premium:GAS_PRICE.regular;o.premium=premiumOf(s);o.maint=o.miles!=null?o.miles*maintRate(s):null;
+ o.ev=!!s.car.ev;o.kwh=num(s.car.kwh);o.range=num(s.car.range);
+ if(o.ev){const ch=CHARGE.find(x=>x[0]===s.cc.charge);o.gallons=null;o.elecPrice=ch?ch[3]:null;
+  o.kwhMo=o.kwh>0&&o.miles!=null?o.miles*o.kwh/100:null;
+  o.gasMo=o.kwhMo!=null&&o.elecPrice!=null?o.kwhMo*o.elecPrice:null;
+  o.tanks=o.miles!=null&&o.range>0?o.miles/o.range:null;
+  o.co2Mo=o.kwhMo!=null?o.kwhMo*CO2_PER_KWH:null;}
+ else{
  o.gallons=o.mpg>0&&o.miles!=null?o.miles/o.mpg:null;
  o.gasMo=o.gallons!=null?o.gallons*o.gasPrice:null;
  o.tanks=o.gallons!=null&&o.tank>0?o.gallons/o.tank:null;
- o.co2Mo=o.gallons!=null?o.gallons*CO2_PER_GAL:null;o.co2Yr=o.co2Mo!=null?o.co2Mo*12/1000:null;
+ o.co2Mo=o.gallons!=null?o.gallons*CO2_PER_GAL:null;}o.co2Yr=o.co2Mo!=null?o.co2Mo*12/1000:null;
  o.ins=o.premium!=null?o.premium/6:null;
  o.tax=o.price>0?o.price*SALES_TAX/100:null;o.fees=s.loan.fees;
  o.down=Math.max(0,num(s.loan.down)||0);
@@ -477,7 +488,7 @@ const CHECKPOINTS={
  credit:{n:1,before:'Car',items:c=>[['Quiz, job and rental finished',S.quiz.done&&c.takehome!=null&&c.rent!=null],['Three credit card checks correct',!!(S.chk.monthlyOk&&S.chk.interestOk&&S.chk.doubleOk)],['A real card picked',!!S.credit.card.name.trim()],['Step 2 questions answered'+qLeft('credit'),answered('credit')]],
   talk:()=>['A $1,000 balance at 24% APR with no payments: what do you owe after 1 month? After 2? Why doesn’t it go up by the same dollar amount both times?','Which one habit would raise your score the most? Show me.'],
   snap:c=>`take-home ${money(c.takehome)}, score ${c.score}, ${c.myTier.apr}% APR`},
- loan:{n:2,before:'Value data',items:c=>[[`A car from ${MIN_YEAR} or newer`,c.price>0&&c.year>=MIN_YEAR],['Insurance worked out',chkOk('prem',c)],['Tanks of gas check correct',chkOk('tanks',c)],['First two months worked by hand',S.hand.done],['Step 3 and 4 questions answered'+qLeft('car','loan'),answered('car')&&answered('loan')]],
+ loan:{n:2,before:'Value data',items:c=>[[`A car from ${MIN_YEAR} or newer`,c.price>0&&c.year>=MIN_YEAR],['Insurance worked out',chkOk('prem',c)],[c.ev?'Charges per month check correct':'Tanks of gas check correct',chkOk('tanks',c)],['First two months worked by hand',S.hand.done],['Step 3 and 4 questions answered'+qLeft('car','loan'),answered('car')&&answered('loan')]],
   talk:()=>['Why is the interest in month 2 smaller than in month 1, even though the payment is the same?','Which would save you more: a 20% down payment or a shorter loan? Which can you really do?'],
   snap:c=>`${carLabel()} ${money(c.price)}, ${money(c.financed)} at ${c.apr}% for ${c.n} months`},
  model:{n:3,before:'Fix it',items:c=>[['6 or more real listings',c.pts.length>=6&&S.dataSource!=='practice'],['Both regressions matched',c.fitPass&&c.quadPass||c.solved],['V(3) worked by hand',chkOk('vpt',c)],['Crossing solved',c.solved],...(barely(c)?[['Loan that puts you underwater solved',stressOk()]]:[]),['Step 6 questions answered',answered('model')]],
@@ -598,7 +609,7 @@ function answered(group){return QUESTIONS[group].every(([k])=>(S.ans[k]||'').tri
 function done(id){const c=calc();return{
  paycheck:S.quiz.done&&c.takehome!=null&&c.rent!=null&&answered('paycheck'),
  credit:!!S.chk.monthlyOk&&!!S.chk.interestOk&&answered('credit'),
- car:c.price>0&&c.mpg>0&&c.year>=MIN_YEAR&&chkOk('prem',c)&&chkOk('tanks',c),
+ car:c.price>0&&(c.ev?c.kwh>0&&c.range>0&&c.gasMo!=null:c.mpg>0)&&c.year>=MIN_YEAR&&chkOk('prem',c)&&chkOk('tanks',c),
  loan:c.pay!=null&&S.hand.done&&answered('loan'),
  value:c.pts.length>=5,
  model:c.solved&&(!barely(c)||stressOk()),
@@ -803,13 +814,15 @@ function car(){
   <button class="pick" data-car="own" aria-pressed="${k.id==='own'}"><small>Your own research</small><b>A different car</b><small>Use a listing from Autotrader, CarGurus, Craigslist or a dealer.</small></button></div>
   <p class="credit-line">Photos: Wikimedia Commons, CC BY-SA 4.0, by ${GARAGE.filter(g=>g.credit).map(g=>g.credit).join(', ')}.</p>
  </section>
- <section class="card"><h2>Your listing</h2><p class="small muted" style="margin:0 0 12px">Use a real listing’s asking price. Find combined MPG and tank size on fueleconomy.gov or the maker’s site.</p>
+ <section class="card"><h2>Your listing</h2><p class="small muted" style="margin:0 0 12px">Use a real listing’s asking price. Find ${k.ev?'kWh per 100 miles and range':'combined MPG and tank size'} on fueleconomy.gov or the maker’s site.</p>
+  ${k.id==='own'?`<div class="seg" style="margin-bottom:12px"><button data-fuel="gas" aria-pressed="${!k.ev}">Gas or hybrid</button><button data-fuel="ev" aria-pressed="${!!k.ev}">Electric</button></div>`:''}
   <div class="fields">
    <label class="f"><span>Model year</span><input class="inp" inputmode="numeric" data-k="car.year" data-num value="${k.year??''}" placeholder="2019"></label>
    <label class="f" style="grid-column:span 2"><span>Make & model</span><input class="inp" data-k="car.name" value="${esc(k.name)}" placeholder="Honda Civic"></label>
    <label class="f"><span>Asking price</span><div class="money-in"><input class="inp" inputmode="decimal" data-k="car.price" data-num value="${k.price??''}"></div></label>
-   <label class="f"><span>Combined MPG</span><input class="inp" inputmode="decimal" data-k="car.mpg" data-num value="${k.mpg??''}"></label>
-   <label class="f"><span>Gas tank (gallons)</span><input class="inp" inputmode="decimal" data-k="car.tank" data-num value="${k.tank??''}"></label>
+   ${k.ev?`<label class="f"><span>kWh per 100 miles</span><input class="inp" inputmode="decimal" data-k="car.kwh" data-num value="${k.kwh??''}" placeholder="28"></label>
+   <label class="f"><span>Range (miles)</span><input class="inp" inputmode="decimal" data-k="car.range" data-num value="${k.range??''}" placeholder="250"></label>`:`<label class="f"><span>Combined MPG</span><input class="inp" inputmode="decimal" data-k="car.mpg" data-num value="${k.mpg??''}"></label>
+   <label class="f"><span>Gas tank (gallons)</span><input class="inp" inputmode="decimal" data-k="car.tank" data-num value="${k.tank??''}"></label>`}
    <label class="f" style="grid-column:1/-1"><span>Listing link</span><input class="inp" type="url" data-k="car.url" value="${esc(k.url)}" placeholder="https://"></label>
   </div><div data-live="yearwarn"></div>
  </section>
@@ -818,10 +831,11 @@ function car(){
   <p style="margin:14px 0 6px"><b>What will your driving record be?</b></p><div class="seg">${INS_REC.map(([id,l])=>`<button data-rec="${id}" aria-pressed="${S.cc.rec===id}">${l}</button>`).join('')}</div>
   ${insBox(c)}
  </section>
- <section class="card"><h2>Gas</h2>
+ <section class="card"><h2>${c.ev?'Charging':'Gas'}</h2>
   <p style="margin:0 0 6px"><b>How far is your drive to work, one way?</b> <a href="${mapsLink()}" target="_blank" rel="noopener">Look it up on Google Maps ↗</a></p><div class="seg">${COMMUTE.map(([m,l])=>`<button data-commute="${m}" aria-pressed="${num(S.cc.commute)===m}">${l}</button>`).join('')}</div>
   <p style="margin:14px 0 6px"><b>Besides work, how much will you drive each week?</b> <span class="small muted">School, friends, the beach, errands.</span></p><div class="seg">${OTHER_DRIVE.map(([m,l,d])=>`<button data-drive="${m}" aria-pressed="${num(S.cc.drive)===m}">${l} <span class="small muted">(${d})</span></button>`).join('')}</div>
-  ${S.car.id==='own'?`<p style="margin:14px 0 6px"><b>What gas does your car take?</b></p><div class="seg"><button data-pgas="0" aria-pressed="${!S.car.premGas}">Regular</button><button data-pgas="1" aria-pressed="${!!S.car.premGas}">Premium</button></div>`:''}
+  ${c.ev?`<p style="margin:14px 0 6px"><b>Where will you charge it?</b> <span class="small muted">Many apartments don’t have chargers. Would yours?</span></p><div class="seg">${CHARGE.map(([id,l,d,p])=>`<button data-charge="${id}" aria-pressed="${S.cc.charge===id}">${l} <span class="small muted">(${Math.round(p*1000)/10}¢ a kWh${d?', '+d:''})</span></button>`).join('')}</div>`:''}
+  ${S.car.id==='own'&&!c.ev?`<p style="margin:14px 0 6px"><b>What gas does your car take?</b></p><div class="seg"><button data-pgas="0" aria-pressed="${!S.car.premGas}">Regular</button><button data-pgas="1" aria-pressed="${!!S.car.premGas}">Premium</button></div>`:''}
   ${gasBox(c)}
  </section>
  <section class="card"><h2>Carbon footprint</h2><div data-live="co2"></div></section>
@@ -834,8 +848,8 @@ function insBox(c){
  return `<p style="margin:14px 0 10px">In California, full coverage for a driver ${a[0]==='20s'?'in their 20s':a[0]+' years old'} costs about <b>${money(a[2])} a year</b> (The Zebra, 2026).${r[2]!==1?` ${r[0]==='ticket'?'A speeding ticket':'An at-fault accident'} raises that by about <b>${Math.round((r[2]-1)*100)}%</b>, so multiply by ${r[2]}.`:''} You pay every 6 months.</p>${checkRow('prem','What will you pay every 6 months?')}`;}
 function gasBox(c){
  if(c.miles==null)return '';const d=workDays();
- return `<p style="margin:14px 0 10px">Work: 2 × ${num(S.cc.commute)} miles × ${d} day${d>1?'s':''} a week, plus ${num(S.cc.drive)} miles of other driving, is ${2*num(S.cc.commute)*d+num(S.cc.drive)} miles a week. × 52 weeks ÷ 12 months ≈ <b>${c.miles} miles a month</b>. ${premGas()?'Premium':'Regular'} gas in San Diego costs <b>$${c.gasPrice.toFixed(2)}</b> a gallon (AAA, Dec 4, 2026). Maintenance, repairs and tires average <b>${(maintRate()*100).toFixed(2)}¢ a mile</b>${maintRate()<.1?' for a hybrid':''} (AAA, 2025), so about <b>${money(c.maint)} a month</b>.</p>
- ${checkRow('tanks','How many tanks of gas do you need each month? (to the tenth)','none')}`;}
+ return `<p style="margin:14px 0 10px">Work: 2 × ${num(S.cc.commute)} miles × ${d} day${d>1?'s':''} a week, plus ${num(S.cc.drive)} miles of other driving, is ${2*num(S.cc.commute)*d+num(S.cc.drive)} miles a week. × 52 weeks ÷ 12 months ≈ <b>${c.miles} miles a month</b>. ${c.ev?(c.elecPrice!=null?`Charging ${({home:'at home',public:'at public fast chargers',mix:'half at home, half at fast chargers'})[S.cc.charge]} costs about <b>${(c.elecPrice*100).toFixed(1)}¢ a kWh</b> (${({home:'SDG&amp;E home average, CPUC 2026',public:'Electrify America California average, Dec 2026',mix:'average of the SDG&amp;E home rate and Electrify America California, 2026'})[S.cc.charge]}).`:'Pick where you’ll charge to see your cost.'):`${premGas()?'Premium':'Regular'} gas in San Diego costs <b>$${c.gasPrice.toFixed(2)}</b> a gallon (AAA, Dec 4, 2026).`} Maintenance, repairs and tires average <b>${(maintRate()*100).toFixed(2)}¢ a mile</b>${S.car.ev?' for an electric car':maintRate()<.1?' for a hybrid':''} (AAA, 2025), so about <b>${money(c.maint)} a month</b>.</p>
+ ${checkRow('tanks',c.ev?'How many full charges do you need each month? (to the tenth)':'How many tanks of gas do you need each month? (to the tenth)','none')}`;}
 function mapsLink(){const h=RENTALS.find(r=>r.id===S.home.id),j=JOBS.find(x=>x.id===S.job.id);
  const o=h?`${h.name}, ${h.area}, CA`:'San Diego, CA',dst=j?`${j.employer.split(' · ')[0]} ${j.area}, San Diego, CA`:'';
  return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(o)}${dst?`&destination=${encodeURIComponent(dst)}`:''}&travelmode=driving`;}
@@ -843,10 +857,14 @@ function carCost(c){
  if(!(c.price>0))return '<p class="muted">Pick a car or enter a listing.</p>';
  const img=IMG[S.car.id];
  return `${img?`<img src="${img}" alt="" style="width:100%;border-radius:12px;aspect-ratio:16/9;object-fit:cover;margin:6px 0 12px">`:''}
- <table class="ledger"><tr><td>Gas <span class="muted small">${c.mpg>0&&c.miles!=null?`${c.miles} ÷ ${c.mpg} × $${c.gasPrice.toFixed(2)}`:''}</span></td><td>${money(c.gasMo)}</td></tr><tr><td>Insurance <span class="muted small">${c.premium!=null?money(c.premium)+' ÷ 6':''}</span></td><td>${money(c.ins)}</td></tr><tr><td>Maintenance <span class="muted small">${c.miles!=null?`${c.miles} × $${maintRate().toFixed(4)}`:''}</span></td><td>${money(c.maint)}</td></tr><tr class="total"><td>Before the loan</td><td>${money(c.runMo)}</td></tr></table>
+ <table class="ledger"><tr><td>${c.ev?'Charging':'Gas'} <span class="muted small">${c.ev?(c.gasMo!=null?`${c.miles} × ${c.kwh} ÷ 100 kWh × $${c.elecPrice.toFixed(3)}`:''):c.mpg>0&&c.miles!=null?`${c.miles} ÷ ${c.mpg} × $${c.gasPrice.toFixed(2)}`:''}</span></td><td>${money(c.gasMo)}</td></tr><tr><td>Insurance <span class="muted small">${c.premium!=null?money(c.premium)+' ÷ 6':''}</span></td><td>${money(c.ins)}</td></tr><tr><td>Maintenance <span class="muted small">${c.miles!=null?`${c.miles} × $${maintRate().toFixed(4)}`:''}</span></td><td>${money(c.maint)}</td></tr><tr class="total"><td>Before the loan</td><td>${money(c.runMo)}</td></tr></table>
  <p class="small muted" style="margin:12px 0 0">Buying it also costs <b>${money(c.tax)}</b> in sales tax (${SALES_TAX}% in San Diego) plus about <b>${money(S.loan.fees)}</b> in registration and fees. You’ll decide how to pay for that in step 4.</p>`;
 }
 function co2Box(c){
+ if(c.ev){if(c.kwhMo==null)return '<p class="muted">Enter your car’s kWh per 100 miles and answer the driving questions.</p>';
+  return `<p>An electric car has no tailpipe, but its electricity comes partly from power plants. California’s grid releases about <b>0.19 kg</b> of CO₂ per kWh (EPA eGRID).</p>
+ <div class="kpis"><div class="kpi"><span>kWh / month</span><strong>${Math.round(c.kwhMo)}</strong></div><div class="kpi"><span>CO₂ / month</span><strong>${Math.round(c.co2Mo)} kg</strong></div><div class="kpi ${c.co2Yr>4.6?'bad':'good'}"><span>CO₂ / year</span><strong>${c.co2Yr.toFixed(1)} t</strong></div></div>
+ <p class="small muted" style="margin:10px 0 0">EPA estimates a typical gas car emits about 4.6 metric tons of CO₂ a year. Yours is ${c.co2Yr>4.6?'above':'below'} that.</p>`;}
  if(c.gallons==null)return '<p class="muted">Enter your car’s MPG.</p>';
  return `<p>Burning one gallon of gasoline releases about <b>8.9 kg</b> (about 20 lb) of CO₂ (EPA).</p>
  <div class="kpis"><div class="kpi"><span>Gallons / month</span><strong>${c.gallons.toFixed(1)}</strong></div><div class="kpi"><span>CO₂ / month</span><strong>${Math.round(c.co2Mo)} kg</strong></div><div class="kpi ${c.co2Yr>4.6?'bad':'good'}"><span>CO₂ / year</span><strong>${c.co2Yr.toFixed(1)} t</strong></div></div>
@@ -1158,7 +1176,7 @@ function runCrisis(cr,c){
  let cash=0;
  for(let m=0;m<months;m++){const k=m-CRISIS_START,on=k>=0;
   const j=on?jobF(k):1;let pay;if(j==='out'||j==='out600'){r.outMonths++;pay=Math.min(c.gross*.5,UI_MAX)+(j==='out600'?600*52/12:0);}else pay=c.takehome*j;
-  const gas=c.gasMo*(on?cr.gas(k):1),food=S.b.food*(on?cr.food(k):1);
+  const gas=c.gasMo*(on&&!c.ev?cr.gas(k):1),food=S.b.food*(on?cr.food(k):1);
   const spend=c.living-S.b.food+food+(m<c.n?c.pay:0)+gas+c.ins+c.maint;
   cash+=Math.min(S.b.save,pay-spend);if(m===CRISIS_START-1){r.start=cash;r.low=cash;}if(on&&cash<r.low){r.low=cash;r.lowAt=m;}if(cash<0){r.short++;if(r.firstShort<0)r.firstShort=m;}
   const val=c.V(m/12)*(on?cr.value(k):1),gap=c.bal(m)-val,ngap=c.bal(m)-c.V(m/12);
@@ -1197,7 +1215,7 @@ function crisis(){
  <div data-live="crises">${ready?'':'<div class="verdict info">Work out all three answers above to see how your plan does.</div>'}</div>
  ${qblock('crisis')}
  </div>
- <aside class="sticky"><section class="card"><h2>How this works</h2><ul class="small" style="margin:6px 0 0;padding-left:20px"><li>Your job: <b>${esc(S.job.title||'—')}</b> (${(INDUSTRIES.find(x=>x[0]===ind)||['','choose a kind of job'])[1]}).</li><li>You start with $0 saved and put your <b>${money(S.b.save)}</b> savings line away every month. Anything else left over gets spent, the way most people spend it.</li><li>If your pay drops, that extra spending goes first. Then you stop saving. Then you use your savings.</li><li>Rent, bills, food and the car don’t change. In real life you might cut back, and you can say so in your answer.</li><li>If you lose your job, unemployment pays about half your pay, up to $450 a week.</li><li>Your car payment stays the same because your rate is fixed.</li></ul>
+ <aside class="sticky"><section class="card"><h2>How this works</h2><ul class="small" style="margin:6px 0 0;padding-left:20px"><li>Your job: <b>${esc(S.job.title||'—')}</b> (${(INDUSTRIES.find(x=>x[0]===ind)||['','choose a kind of job'])[1]}).</li><li>You start with $0 saved and put your <b>${money(S.b.save)}</b> savings line away every month. Anything else left over gets spent, the way most people spend it.</li><li>If your pay drops, that extra spending goes first. Then you stop saving. Then you use your savings.</li><li>Rent, bills, food and the car don’t change. In real life you might cut back, and you can say so in your answer.</li><li>If you lose your job, unemployment pays about half your pay, up to $450 a week.</li><li>Your car payment stays the same because your rate is fixed.</li>${c.ev?'<li>Your car is electric, so the gas-price jumps below don’t hit you. Electricity prices stay the same.</li>':''}</ul>
  <p class="small muted" style="margin:12px 0 0">How hard each kind of job was hit is a classroom estimate based on government job data. Sources: ${CRISIS_SOURCES}</p></section></aside></div>`;}
 function crisisTable(c){return `<table class="tbl"><thead><tr><th>Next 2 years</th><th>No paycheck</th><th>Lowest savings</th><th>Months underwater</th></tr></thead><tbody>${[[null,{year:'Normal'}],...CRISES.map(x=>[x,x])].map(([cr,l])=>{const r=runCrisis(cr,c);return `<tr><td>${l.year}</td><td>${r.outMonths} mo</td><td style="color:${r.short?'var(--debt)':'inherit'}">${money(r.low)}</td><td>${r.wet}</td></tr>`;}).join('')}</tbody></table>`;}
 
@@ -1216,8 +1234,8 @@ function report(){
  ${ck('monthly','Monthly interest rate at 24% APR')}${ck('interest','Interest on $2,500 for one month')}${ck('double','Months for the balance to double')}
  <div class="qa-item"><b>Card chosen</b><p>${esc(S.credit.card.name||'—')} · APR ${esc(S.credit.card.apr||'—')}% · fee ${esc(S.credit.card.fee||'—')}</p></div>
  ${ansRow('cardReq','Requirements to be approved')}${ansRow('cardPerks','Benefits / promotions')}${QUESTIONS.credit.map(([k,p])=>ansRow(k,p)).join('')}
- <h2>3. Car</h2><p>${esc(carLabel())} · ${c.mpg||'—'} mpg · insurance ${money(c.premium)} per 6 months · ${c.miles??'—'} miles a month · gas ${money(c.gasMo)}/mo · ${c.co2Yr?.toFixed(1)??'—'} t CO₂/yr.</p>
- ${ck('tanks','Tanks of gas per month')}${QUESTIONS.car.map(([k,p])=>ansRow(k,p)).join('')}
+ <h2>3. Car</h2><p>${esc(carLabel())} · ${c.ev?`electric, ${c.kwh||'—'} kWh/100 mi, ${c.range||'—'}-mile range`:`${c.mpg||'—'} mpg`} · insurance ${money(c.premium)} per 6 months · ${c.miles??'—'} miles a month · ${c.ev?'charging':'gas'} ${money(c.gasMo)}/mo · ${c.co2Yr?.toFixed(1)??'—'} t CO₂/yr.</p>
+ ${ck('tanks',c.ev?'Full charges per month':'Tanks of gas per month')}${QUESTIONS.car.map(([k,p])=>ansRow(k,p)).join('')}
  <h2>4. Loan</h2><p>${moved?'My original plan: ':''}${money(o.financed)} at ${o.apr}% for ${o.n} months → ${money(o.pay,2)}/mo, ${money(o.interest)} interest.${moved?' <span class="muted small">(I changed it in step 7.)</span>':''}</p>
  ${o.terms.length?`<table class="tbl"><thead><tr><th>Years</th><th>Total interest</th><th>Total payments</th></tr></thead><tbody>${o.terms.map(t=>`<tr><td>${t.n/12}</td><td>${money(t.int)}</td><td>${money(t.total)}</td></tr>`).join('')}</tbody></table>`:''}
  ${S.hand.rows?`<div class="qa-item"><b>First two months, by hand ✓ <span class="muted small">(${money(S.hand.rows.start,2)} at ${S.hand.rows.apr}%, ${S.hand.tries} ${S.hand.tries===1?'try':'tries'})</span></b>${handTable(S.hand.rows)}</div>`:'<p class="blank">First two months not worked yet</p>'}${QUESTIONS.loan.map(([k,p])=>ansRow(k,p)).join('')}
@@ -1273,7 +1291,7 @@ const CHECKS={
  interest:{want:()=>50,tol:.01,good:()=>`Right: $2,500 × 0.02 = $50.00 in one month. That’s $600 a year if you never pay it down.`,hint:g=>Math.abs(g-600)<1?'That’s a whole year of interest. Just one month.':Math.abs(g-2550)<1?'That’s the new balance. How much of it is interest?':'Multiply the balance by the monthly rate as a decimal (2% = 0.02).'},
  double:{want:()=>35,tol:1,good:()=>`Right: 1.02³⁵ ≈ 2.00, so in about 35 months (about 3 years) $2,500 becomes $5,000.`,hint:g=>g<35?`Not yet. 1.02^${Math.round(g)} = ${(1.02**g).toFixed(2)}. Keep going until it reaches 2.`:`Too far. 1.02^${Math.round(g)} = ${(1.02**g).toFixed(2)}. Find when it first reaches 2.`},
  prem:{want:c=>c.premium,tol:2,good:c=>{const a=INS_AGE.find(x=>x[0]===S.cc.age),r=INS_REC.find(x=>x[0]===S.cc.rec);return `Right: ${money(a[2])}${r[2]!==1?` × ${r[2]}`:''} ÷ 2 = ${money(c.premium)} every 6 months. That’s ${money(c.premium/6)} a month.`;},hint:(g,c)=>{const a=INS_AGE.find(x=>x[0]===S.cc.age),r=INS_REC.find(x=>x[0]===S.cc.rec);if(Math.abs(g-c.premium*2)<3)return 'That’s a whole year. You pay every 6 months.';if(r[2]!==1&&Math.abs(g-a[2]/2)<3)return `Don’t forget your driving record: multiply by ${r[2]}.`;return `Start with the yearly price for your age${r[2]!==1?`, multiply by ${r[2]} for your record`:''}, then take half.`;}},
- tanks:{want:c=>c.tanks,tol:.1,good:c=>`Right: ${c.miles} ÷ ${c.mpg} = ${c.gallons.toFixed(1)} gallons, ÷ ${c.tank} gal per tank = ${c.tanks.toFixed(1)} tanks.`,hint:(g,c)=>c.tank>0?`First find gallons: miles ÷ MPG. Then divide by the tank size (${c.tank} gal).`:'Enter your tank size in the listing first.'},
+ tanks:{want:c=>c.tanks,tol:.1,good:c=>c.ev?`Right: ${c.miles} miles ÷ ${c.range} miles per charge = ${c.tanks.toFixed(1)} full charges.`:`Right: ${c.miles} ÷ ${c.mpg} = ${c.gallons.toFixed(1)} gallons, ÷ ${c.tank} gal per tank = ${c.tanks.toFixed(1)} tanks.`,hint:(g,c)=>c.ev?(c.range>0?`Divide the miles you drive each month by your range (${c.range} miles).`:'Enter your range in the listing first.'):c.tank>0?`First find gallons: miles ÷ MPG. Then divide by the tank size (${c.tank} gal).`:'Enter your tank size in the listing first.'},
  vpt:{want:c=>c.V(3),tol:c=>Math.max(3,.0025*c.V(3)),good:c=>`Right: V(3) = ${money(c.a)}(${(+c.b).toFixed(4)})³ ≈ ${money(c.V(3))}.`,hint:(g,c)=>Math.abs(g-c.a*c.b*3)<c.a*.004?'That’s a · b · 3. The 3 is an exponent: b × b × b.':Math.abs(g-(c.a*c.b)**3)<(c.a*c.b)**3*.01?'Only b is raised to the 3rd power. Do b³ first, then multiply by a.':Math.abs(g-c.V(2))<c.V(2)*.004?'That’s V(2). Multiply by b one more time.':Math.abs(g-c.a*(1-3*(1-c.b)))<c.a*.004?'You took off the same dollar amount each year. It’s a percent of what’s left, so multiply by b three times.':'Find b³ first, then multiply by a.'},
  vshock:{want:c=>c.V(1)*.937,tol:c=>Math.max(2,c.V(1)*.002),good:c=>`Right: ${money(c.V(1))} × 0.937 = ${money(c.V(1)*.937)}. Losing 6.3% means keeping 93.7%.`,hint:(g,c)=>Math.abs(g-c.V(1)*.063)<c.V(1)*.003?'That’s how much it lost. What’s it worth after the drop?':Math.abs(g-(c.V(1)-6.3))<5?'6.3% isn’t $6.30. Change it to a decimal first.':Math.abs(g-c.V(1)*1.063)<c.V(1)*.003?'That’s a 6.3% increase. Prices fell.':'Multiply by 1 − 0.063.'},
  lsave:{want:c=>c.living+c.carMo>0?leastSave(c):null,tol:2,good:c=>{const short=c.living+c.carMo-uiPay(c),w=leastSave(c);return short<=0?'Right: unemployment covers your costs, so you could save $0 and still get through.':`Right: you’re ${money(short)} short each month, so 3 months is ${money(3*short)}. Then 6s ≥ ${money(3*short)}, so s ≥ ${money(w)} a month. You save ${money(S.b.save)}${S.b.save>=w-1?', so you’d make it.':`, so you’d come up ${money(w-S.b.save)} a month short.`}`;},hint:(g,c)=>{const short=c.living+c.carMo-uiPay(c);if(Math.abs(g-3*short)<3)return 'That’s the whole amount you’d need. You have 6 months to save it.';if(Math.abs(g-short)<3)return 'That’s one month short. The layoff lasts 3 months, and you save for 6.';if(Math.abs(g-3*(c.living+c.carMo)/6)<3)return 'Unemployment still pays you something. Subtract it from your costs first.';return 'Write it as an inequality: 6 × s ≥ 3 × (costs − unemployment). Then solve for s.';}},
@@ -1336,6 +1354,8 @@ app.addEventListener('click',async e=>{
  if(d.rec){S.cc.rec=d.rec;save();render();return;}
  if(d.commute){S.cc.commute=+d.commute;save();render();return;}
  if(d.drive){S.cc.drive=+d.drive;save();render();return;}
+ if(d.fuel){S.car.ev=d.fuel==='ev';S.chk.tanksTried=false;save();render();return;}
+ if(d.charge){S.cc.charge=d.charge;save();render();return;}
  if(d.pgas){S.car.premGas=d.pgas==='1';save();render();return;}
  if(d.sterm){S.stress.term=+d.sterm;S.stress.quad={a:null,b:null};save();render();return;}
  if(d.sovr){S.stress.ovr=d.sovr;save();render();return;}
