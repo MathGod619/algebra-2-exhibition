@@ -301,7 +301,7 @@ const STEPS=[
 const KEY='life-car-underwater-v3';
 function fresh(){return{v:3,step:'welcome',name:'',lastStep:'',
  job:{id:'',title:'',salary:null,url:'',ind:''},
- home:{id:'',total:null,split:'2',custom:null,url:''},
+ home:{id:'',total:null,split:'2',custom:null,url:'',ownSelected:false,own:{total:null,split:'custom',custom:null,url:''}},
  b:{ded:25,utilities:120,food:350,phone:80,health:100,fun:150,other:100,save:200},
  quiz:{v:2,i:0,a:{},done:false,b:null,why:''},
  credit:{pay:'ontime',util:20,apps:'1',mix:'card',payAmt:100,card:{name:'',url:'',apr:'',fee:''}},
@@ -376,12 +376,22 @@ function creditScore(c=S.credit){
 }
 const tierFor=score=>TIERS.find(t=>score>=t.min)||TIERS.at(-1);
 
+function activeRental(home){return home.ownSelected?home.own:home;}
+function customRentalURL(value){
+ try{const url=new URL(value);return ['http:','https:'].includes(url.protocol)?url.href:'';}
+ catch{return '';}
+}
+
 function calc(s=S){
  const o={};
  o.salary=num(s.job.salary);o.gross=o.salary!=null?o.salary/12:null;
  o.takehome=o.gross!=null?o.gross*(1-s.b.ded/100):null;
- const split=SPLITS.find(x=>x[0]===s.home.split);
- o.rent=s.home.split==='custom'?(num(s.home.custom)!=null&&num(s.home.total)!=null?Math.min(num(s.home.custom),num(s.home.total)):num(s.home.custom)):(num(s.home.total)!=null&&split?num(s.home.total)*split[2]:(s.home.split==='family'?0:null));
+  const home=activeRental(s.home);
+  const total=num(home.total),share=num(home.custom);
+ const split=SPLITS.find(x=>x[0]===home.split);
+  if(s.home.ownSelected&&(!(total>0)||(home.split==='custom'&&share<0)))o.rent=null;
+  else if(home.split==='custom')o.rent=share!=null&&total!=null?Math.min(share,total):share;
+  else o.rent=total!=null&&split?total*split[2]:(home.split==='family'?0:null);
  o.living=o.rent!=null?o.rent+s.b.utilities+s.b.food+s.b.phone+s.b.health+s.b.fun+s.b.other:null;
  const cs=creditScore(s.credit);o.score=cs.score;o.myTier=tierFor(cs.score);
  o.tier=s.loan.override?TIERS.find(t=>t.id===s.loan.override):o.myTier;
@@ -720,8 +730,9 @@ function quizResult(){
 function budgetChanges(){const q=S.quiz.b;if(!q)return [];const base={...q,health:fresh().b.health};const out=Object.entries({...QUIZ_CATS,health:'Health costs'}).filter(([k])=>num(S.b[k])!==base[k]).map(([k,l])=>`${l}: ${money(base[k])} → ${money(num(S.b[k])??0)}`);if(num(S.b.ded)!==fresh().b.ded)out.push(`Taxes & deductions: ${fresh().b.ded}% → ${num(S.b.ded)??0}%`);return out;}
 function paycheck(){
  if(!S.quiz.done)return quizView();
- const j=S.job;
- return `<p class="eyebrow">Step 1 of 8 · Life skills</p><h1>Your paycheck</h1>
+  const j=S.job,h=activeRental(S.home),own=S.home.ownSelected;
+  const shareField=own?'home.own.custom':'home.custom';
+  return `<p class="eyebrow">Step 1 of 8 · Life skills</p><h1>Your paycheck</h1>
  <p class="lede">Before you shop for a car, find out how much money you actually have each month. Pick a real job, then a real place to live.</p>
  <div class="grid2"><div class="stack">
  ${quizResult()}
@@ -731,11 +742,18 @@ function paycheck(){
   ${j.id==='own'?`<div class="fields" style="margin-top:14px"><label class="f" style="grid-column:1/-1"><span>Job title</span><input class="inp" data-k="job.title" value="${esc(j.title)}" placeholder="e.g. Dental assistant"></label><label class="f"><span>Yearly pay</span><div class="money-in"><input class="inp" inputmode="decimal" data-k="job.salary" data-num value="${j.salary??''}"></div></label><label class="f" style="grid-column:span 2"><span>Where you found the pay</span><input class="inp" type="url" data-k="job.url" value="${esc(j.url)}" placeholder="https://"></label></div>`:j.url?`<p class="small" style="margin:12px 0 0"><a href="${esc(j.url)}" target="_blank" rel="noopener">Open the real listing ↗</a> If it’s closed, the pay here was checked in Nov 2026. Check the pay and the schedule yourself.</p>`:''}
  </section>
  <section class="card"><div class="card-head"><h2>Choose a place to live</h2><span class="small muted">Nov 2026</span></div>
-  <div class="picks">${RENTALS.map(r=>`<button class="pick" data-home="${r.id}" aria-pressed="${S.home.id===r.id}"><small>${esc(r.area)}</small><b>${esc(r.name)}</b><small>${esc(r.desc)}</small><span class="amt">${money(r.total)}/mo</span></button>`).join('')}</div>
-  <h3 style="margin:16px 0 8px">Who’s splitting the rent?</h3>
-  <div class="seg">${SPLITS.map(([id,l])=>`<button data-split="${id}" aria-pressed="${S.home.split===id}">${l}</button>`).join('')}<button data-split="custom" aria-pressed="${S.home.split==='custom'}">My own amount</button></div>
-  ${S.home.split==='custom'?`<label class="f" style="margin-top:12px;max-width:220px"><span>My share of rent</span><div class="money-in"><input class="inp" inputmode="decimal" data-k="home.custom" data-num value="${S.home.custom??''}"></div></label><div data-live="rentwarn"></div>`:''}
-  ${S.home.url?`<p class="small" style="margin:12px 0 0"><a href="${esc(S.home.url)}" target="_blank" rel="noopener">Open the rental listing ↗</a> Listings change. If it’s gone, find a similar one.</p>`:''}
+   <div class="picks">${RENTALS.map(r=>`<button class="pick" data-home="${r.id}" aria-pressed="${!own&&h.id===r.id}"><small>${esc(r.area)}</small><b>${esc(r.name)}</b><small>${esc(r.desc)}</small><span class="amt">${money(r.total)}/mo</span></button>`).join('')}
+    <button class="pick" data-home="own" aria-pressed="${!!own}"><small>Your own research</small><b>Use a different rental</b><small>Enter the total rent and listing link</small></button>
+   </div>
+   ${own?`<div class="fields" style="margin-top:14px">
+    <label class="f"><span>Total monthly rent</span><div class="money-in"><input class="inp" inputmode="decimal" data-k="home.own.total" data-num value="${esc(h.total??'')}"></div></label>
+    <label class="f" style="grid-column:span 2"><span>Rental listing link</span><input class="inp" type="url" data-k="home.own.url" value="${esc(h.url)}" placeholder="https://"></label>
+   </div>`:''}
+   <h3 style="margin:16px 0 8px">Who’s splitting the rent?</h3>
+   <div class="seg">${SPLITS.map(([id,l])=>`<button data-split="${id}" aria-pressed="${h.split===id}">${l}</button>`).join('')}<button data-split="custom" aria-pressed="${h.split==='custom'}">My own amount</button></div>
+   ${h.split==='custom'?`<label class="f" style="margin-top:12px;max-width:220px"><span>My share of rent</span><div class="money-in"><input class="inp" inputmode="decimal" data-k="${shareField}" data-num value="${esc(h.custom??'')}"></div></label>`:''}
+   <div data-live="rentwarn" aria-live="polite"></div>
+   ${!own&&h.url?`<p class="small" style="margin:12px 0 0"><a href="${esc(h.url)}" target="_blank" rel="noopener">Open the rental listing ↗</a> Listings change. If it’s gone, find a similar one.</p>`:''}
  </section>
  </div>
  <aside class="sticky"><section class="card"><h2>Your month</h2><p class="small muted" style="margin:0 0 10px">Before any car costs</p><div data-live="budget"></div></section></aside></div>`;
@@ -850,8 +868,8 @@ function gasBox(c){
  if(c.miles==null)return '';const d=workDays();
  return `<p style="margin:14px 0 10px">Work: 2 × ${num(S.cc.commute)} miles × ${d} day${d>1?'s':''} a week, plus ${num(S.cc.drive)} miles of other driving, is ${2*num(S.cc.commute)*d+num(S.cc.drive)} miles a week. × 52 weeks ÷ 12 months ≈ <b>${c.miles} miles a month</b>. ${c.ev?(c.elecPrice!=null?`Charging ${({home:'at home',public:'at public fast chargers',mix:'half at home, half at fast chargers'})[S.cc.charge]} costs about <b>${(c.elecPrice*100).toFixed(1)}¢ a kWh</b> (${({home:'SDG&amp;E home average, CPUC 2026',public:'Electrify America California average, Dec 2026',mix:'average of the SDG&amp;E home rate and Electrify America California, 2026'})[S.cc.charge]}).`:'Pick where you’ll charge to see your cost.'):`${premGas()?'Premium':'Regular'} gas in San Diego costs <b>$${c.gasPrice.toFixed(2)}</b> a gallon (AAA, Dec 4, 2026).`} Maintenance, repairs and tires average <b>${(maintRate()*100).toFixed(2)}¢ a mile</b>${S.car.ev?' for an electric car':maintRate()<.1?' for a hybrid':''} (AAA, 2025), so about <b>${money(c.maint)} a month</b>.</p>
  ${checkRow('tanks',c.ev?'How many full charges do you need each month? (to the tenth)':'How many tanks of gas do you need each month? (to the tenth)','none')}`;}
-function mapsLink(){const h=RENTALS.find(r=>r.id===S.home.id),j=JOBS.find(x=>x.id===S.job.id);
- const o=h?`${h.name}, ${h.area}, CA`:'San Diego, CA',dst=j?`${j.employer.split(' · ')[0]} ${j.area}, San Diego, CA`:'';
+function mapsLink(){const h=!S.home.ownSelected&&RENTALS.find(r=>r.id===S.home.id),j=JOBS.find(x=>x.id===S.job.id);
+ const o=h?`${h.name}, ${h.area}, CA`:S.home.ownSelected?'':'San Diego, CA',dst=j?`${j.employer.split(' · ')[0]} ${j.area}, San Diego, CA`:'';
  return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(o)}${dst?`&destination=${encodeURIComponent(dst)}`:''}&travelmode=driving`;}
 function carCost(c){
  if(!(c.price>0))return '<p class="muted">Pick a car or enter a listing.</p>';
@@ -1222,6 +1240,7 @@ function crisisTable(c){return `<table class="tbl"><thead><tr><th>Next 2 years</
 /* ---- report (for grading) ---- */
 function report(){
  const c=calc(),sc=barely(c)?stressCalc():null,sOk=sc&&stressOk(sc),o=origCalc()||c,moved=o!==c;
+  const rentalURL=S.home.ownSelected?customRentalURL(S.home.own.url):'';
  const ansRow=(k,p)=>`<div class="qa-item"><b>${esc(p)}</b>${(S.ans[k]||'').trim()?`<p>${esc(S.ans[k])}</p>`:'<p class="blank">Not answered yet</p>'}</div>`;
  const ck=(id,l)=>`<div class="qa-item"><b>${esc(l)}</b><p>${S.chk[id]!=null&&S.chk[id]!==''?esc(S.chk[id]):'<span class="blank">—</span>'} ${S.chk[id+'Ok']?'✓':S.chk[id]?'✗':''}</p></div>`;
  return `<div class="no-print" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px"><button class="btn alt sm" data-go="crisis">← Back to step 8</button><button class="btn sm" data-go="board">Exhibition board →</button><button class="btn alt sm" data-act="print">Print or save as PDF</button><label class="f" style="margin:0;flex:1;min-width:200px"><input class="inp" data-k="name" placeholder="Type your name for the report" value="${esc(S.name)}"></label></div>
@@ -1229,6 +1248,7 @@ function report(){
  <p class="muted">${esc(S.job.title||'—')} · ${esc(carLabel())} · ${money(c.price)}${S.car.url?` · <a href="${esc(S.car.url)}">listing</a>`:''}</p>
  <div class="qa-item"><b>Checkpoints</b>${Object.entries(CHECKPOINTS).map(([id,k])=>`<p>${k.n}. ${S.cp[id]?`Signed by ${esc(S.cp[id].by)}, ${esc(S.cp[id].at)}${S.cp[id].left?` (${S.cp[id].left} unfinished)`:''} <span class="muted small">${esc(S.cp[id].snap)}</span>`:'<span class="blank">Not signed</span>'}</p>`).join('')}</div>
  <h2>1. Paycheck</h2><p>Gross ${money(c.gross)}/mo · take-home ${money(c.takehome)}/mo · rent share ${money(c.rent)} · car payment is ${pct(c.payShare)} of take-home.</p>
+  ${S.home.ownSelected?`<p>My rental: ${money(S.home.own.total)}/mo${rentalURL?` · <a href="${esc(rentalURL)}" target="_blank" rel="noopener">Rental listing</a>`: ''}.</p>`: ''}
  ${S.quiz.b?`<p>Budget from my habits: ${Object.entries(QUIZ_CATS).map(([k,l])=>`${l} ${money(S.quiz.b[k])}`).join(' · ')}.</p>${budgetChanges().length?`<div class="qa-item"><b>Numbers I changed</b><p>${budgetChanges().map(esc).join('<br>')}</p>${S.quiz.why?`<p>${esc(S.quiz.why)}</p>`:'<p class="blank">No reason given</p>'}</div>`:''}`:'<p class="blank">Habits quiz not taken</p>'}${QUESTIONS.paycheck.map(([k,p])=>ansRow(k,p)).join('')}
  <h2>2. Credit</h2><p>Simulated score <b>${c.score}</b> (${c.myTier.label}) → ${c.myTier.apr}% used-car APR.</p>
  ${ck('monthly','Monthly interest rate at 24% APR')}${ck('interest','Interest on $2,500 for one month')}${ck('double','Months for the balance to double')}
@@ -1306,7 +1326,14 @@ function fb(id,c){const v=num(S.chk[id]);if(v==null||!S.chk[id+'Tried'])return '
 function live(){
  const c=calc();
  for(const id of Object.keys(CHECKS))put('fb-'+id,fb(id,c));
- put('budget',budgetLedger(c));put('rentwarn',S.home.split==='custom'&&num(S.home.custom)>num(S.home.total)?`<p class="small" style="color:var(--debt);margin:6px 0 0">Your share can’t be more than the whole rent (${money(num(S.home.total))}). Using ${money(num(S.home.total))}.</p>`:'');for(const [k] of Object.values(QUESTIONS).flat())put('qh-'+k,qhint(k));for(const id of Object.keys(CHECKPOINTS))put('cp-'+id,cpItems(id,c));if(S.step==='report')put('rname',esc(S.name||'Student name'));
+  put('budget',budgetLedger(c));
+  const home=activeRental(S.home),total=num(home.total),share=num(home.custom);
+  let rentWarning='';
+  if(S.home.ownSelected&&total!=null&&total<=0)rentWarning='Enter a total monthly rent greater than zero.';
+  else if(S.home.ownSelected&&home.split==='custom'&&share<0)rentWarning='Enter a rent share of zero or more.';
+  else if(home.split==='custom'&&total!=null&&share>total)rentWarning=`Your share can’t be more than the whole rent (${money(total)}). Using ${money(total)}.`;
+  put('rentwarn',rentWarning?`<p class="small" style="color:var(--debt);margin:6px 0 0">${rentWarning}</p>`:'');
+  for(const [k] of Object.values(QUESTIONS).flat())put('qh-'+k,qhint(k));for(const id of Object.keys(CHECKPOINTS))put('cp-'+id,cpItems(id,c));if(S.step==='report')put('rname',esc(S.name||'Student name'));
  put('carcost',carCost(c));put('co2',co2Box(c));
  put('yearwarn',c.year&&c.year<MIN_YEAR?`<div class="verdict bad" style="margin-top:12px">This project needs a car from ${MIN_YEAR} or newer.</div>`:'');
  if(S.step==='credit'){put('score',scoreBox(c));put('scoreTop',scoreTop());put('utilOut',`${S.credit.util}% · ${money(S.credit.util*10)}`);put('payAmtOut',money(S.credit.payAmt));put('payoff',payoffBox());}
@@ -1342,8 +1369,15 @@ app.addEventListener('click',async e=>{
  if(d.go){go(d.go);return;}
  if(d.quiz!=null){const z=S.quiz;z.a[QUIZ[z.i][0]]=+d.quiz;if(z.i<QUIZ.length-1)z.i++;else{const was=intro();z.done=true;z.b=quizBudget().b;Object.assign(S.b,z.b);if(was)S.step='welcome';}save();render();scrollTo({top:0,behavior:'instant'});$('#main')?.focus({preventScroll:true});return;}
  if(d.job){if(d.job==='own'){if(S.job.id!=='own')S.job={id:'own',title:'',salary:null,url:''};}else{const j=JOBS.find(x=>x.id===d.job);S.job={id:j.id,title:j.title,salary:jobSalary(j),url:j.url,ind:j.ind};}save();render();return;}
- if(d.home){const r=RENTALS.find(x=>x.id===d.home);S.home={...S.home,id:r.id,total:r.total,url:r.url};save();render();return;}
- if(d.split){S.home.split=d.split;save();render();return;}
+  if(d.home){
+    S.home.ownSelected=d.home==='own';
+    if(!S.home.ownSelected){
+      const r=RENTALS.find(x=>x.id===d.home);
+      Object.assign(S.home,{id:r.id,total:r.total,url:r.url});
+    }
+    save();render();return;
+  }
+  if(d.split){activeRental(S.home).split=d.split;save();render();return;}
  if(d.cr){S.credit[d.cr]=d.v;save();render();return;}
  if(d.car){if(d.car===S.car.id)return;if((S.data.length||S.hand.done||S.cp.loan)&&!await ask('Switch cars? Your loan work, listings, models and sign-offs for checkpoints 2 and 3 will be erased.','Switch cars'))return;
   S.hand=fresh().hand;S.stress=fresh().stress;delete S.cp.loan;delete S.cp.model;S.chk.handTried=false;for(const k of ['firstInt','p1','b1','i2','p2','b2','vpt','scross']){delete S.chk[k];delete S.chk[k+'Tried'];delete S.chk[k+'Ok'];}
@@ -1394,7 +1428,7 @@ function practiceData(car=S.car,fixed=false){
  return offs.map((t,i)=>{const yr=Y-t,v=P*g.keep**t*(1+noise[i]);return{year:String(yr),price:String(Math.round(v/50)*50),miles:String(Math.max(3000,Math.round(((2026-yr)*11800+noise[i]*40000)/100)*100))};});
 }
 function example(){const s=fresh(),j=JOBS[0],g=GARAGE.find(x=>x.id==='niro'),r=RENTALS[1];
- s.name='Worked example';s.job={id:j.id,title:j.title,salary:jobSalary(j),url:j.url};s.home={id:r.id,total:r.total,split:'2',custom:null,url:r.url};
+ s.name='Worked example';s.job={id:j.id,title:j.title,salary:jobSalary(j),url:j.url};Object.assign(s.home,{id:r.id,total:r.total,url:r.url});
  s.quiz.a={lunch:3,sat:1,drink:3,clothes:3,dash:3,room:0,games:3,look:1,dinner:0,subs:0,phone:2,lost:0,hot:3,shower:3,gift:3};s.quiz.done=true;s.quiz.b=quizBudget(s.quiz.a).b;Object.assign(s.b,s.quiz.b);
  s.car={id:g.id,name:g.name,year:g.year,price:g.price,mpg:g.mpg,tank:g.tank,url:''};Object.assign(s.cc,{age:'18',rec:'clean',commute:8,drive:60});s.data=practiceData(s.car,true);s.dataSource='practice';s.step='paycheck';
  const fit=calc(s).best;s.fit={a:Math.round(fit.a),b:Math.round(fit.b*1e4)/1e4,tried:true,shown:false};
