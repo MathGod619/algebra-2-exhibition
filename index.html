@@ -358,6 +358,12 @@ function quadFit(pts,c){
  return{b:(s2y*s33-s3y*s23)/det,a:(s22*s3y-s23*s2y)/det};
 }
 function years(c){return new Set(c.pts.map(p=>p.t)).size;}
+function enoughData(c){return c.pts.length>=3&&years(c)>=2;}
+function dataNote(c){if(c.year==null||!c.pts.length)return '';
+ const yrs=[...new Set(c.pts.map(p=>c.year-p.t))].sort((a,b)=>b-a),newer=yrs.filter(y=>y>c.year);let h='';
+ if(c.pts.length>=3&&yrs.length<2)h+=`<p class="verdict wet small" style="margin-top:12px">All your listings are from <b>${yrs[0]}</b>. Add one from a different year${yrs[0]!==c.year-1?`, like ${c.year-1}`:`, like ${c.year-2}`}, so the graph can show how the price changes as the car ages.</p>`;
+ if(newer.length)h+=`<p class="verdict info small" style="margin-top:12px">${newer.join(' and ')} ${newer.length===1?'is':'are'} newer than your ${c.year}, so t is negative. That still works on the graph, but older years show how <i>your</i> car will lose value. Try to use older ones.</p>`;
+ return h;}
 function r2(pts,f){if(pts.length<2)return null;const m=pts.reduce((s,p)=>s+p.v,0)/pts.length;const tot=pts.reduce((s,p)=>s+(p.v-m)**2,0);if(!tot)return null;return 1-pts.reduce((s,p)=>s+(p.v-f(p.t))**2,0)/tot;}
 function payoffMonths(B,apr,p){const r=apr/1200;if(p<=B*r)return Infinity;return Math.ceil(-Math.log(1-r*B/p)/Math.log(1+r));}
 function payoffInterest(B,apr,p){const r=apr/1200;let b=B,i=0,m=0;while(b>0.005&&m<1200){const int=b*r;i+=int;b=b+int-Math.min(p,b+int);m++;}return i;}
@@ -502,7 +508,7 @@ const CHECKPOINTS={
  loan:{n:2,before:'Value data',items:c=>[[`A car from ${MIN_YEAR} or newer`,c.price>0&&c.year>=MIN_YEAR],['Insurance worked out',chkOk('prem',c)],[c.ev?'Charges per month check correct':'Tanks of gas check correct',chkOk('tanks',c)],['First two months worked by hand',S.hand.done],['Step 3 and 4 questions answered'+qLeft('car','loan'),answered('car')&&answered('loan')]],
   talk:()=>['Why is the interest in month 2 smaller than in month 1, even though the payment is the same?','Which would save you more: a 20% down payment or a shorter loan? Which can you really do?'],
   snap:c=>`${carLabel()} ${money(c.price)}, ${money(c.financed)} at ${c.apr}% for ${c.n} months`},
- model:{n:3,before:'Fix it',items:c=>[['3 or more real listings from different years',years(c)>=3&&S.dataSource!=='practice'],['Both regressions matched',c.fitPass&&c.quadPass||c.solved],['V(3) worked by hand',chkOk('vpt',c)],['Crossing solved',c.solved],...(barely(c)?[['Loan that puts you underwater solved',stressOk()]]:[]),['Step 6 questions answered',answered('model')]],
+ model:{n:3,before:'Fix it',items:c=>[['3 or more real listings, at least 2 different years',enoughData(c)&&S.dataSource!=='practice'],['Both regressions matched',c.fitPass&&c.quadPass||c.solved],['V(3) worked by hand',chkOk('vpt',c)],['Crossing solved',c.solved],...(barely(c)?[['Loan that puts you underwater solved',stressOk()]]:[]),['Step 6 questions answered',answered('model')]],
   talk:c=>['What do a and b mean for your car, in dollars and percent?',c.wetMonths===0?'Your curves never cross. Show me on your graph why, then show me what it took to sink your plan.':barely(c)?'Your plan stays above water. What did it take to sink it, and which change mattered most?':'Show me the crossing on your graph. How do you know it’s the last one?'],
   snap:c=>`V(t) = ${money(c.a)}(${(+c.b).toFixed(3)})^t, ${c.solved?(S.solved.wet??c.wetMonths)+' months underwater':'crossing not solved'}`}
 };
@@ -622,7 +628,7 @@ function done(id){const c=calc();return{
  credit:!!S.chk.monthlyOk&&!!S.chk.interestOk&&answered('credit'),
  car:c.price>0&&(c.ev?c.kwh>0&&c.range>0&&c.gasMo!=null:c.mpg>0)&&c.year>=MIN_YEAR&&chkOk('prem',c)&&chkOk('tanks',c),
  loan:c.pay!=null&&S.hand.done&&answered('loan'),
- value:years(c)>=3,
+ value:enoughData(c),
  model:c.solved&&(!barely(c)||stressOk()),
  decide:!!S.decision.choice&&S.decision.why.trim().length>20,
  crisis:c.solved&&chkOk('vshock',c)&&chkOk('efund',c)&&chkOk('lsave',c)&&answered('crisis')}[id];}
@@ -960,7 +966,7 @@ function value(){
  <p class="lede">How fast will your ${esc(carLabel())} lose value? Older versions of the same model tell you. A ${c.year-3} is about what your car will be in 3 years.</p>
  <div class="grid2"><div class="stack">
  <section class="card"><h2>How to collect your data</h2>
-  <ol style="margin:6px 0 0;padding-left:20px"><li>Search <b>${esc(S.car.name||'your model')}</b> near San Diego: ${S.car.name?`<a href="https://www.autotrader.com/cars-for-sale/used-cars/san-diego-ca?keywordPhrases=${encodeURIComponent(S.car.name)}&searchRadius=50" target="_blank" rel="noopener">Autotrader ↗</a> · <a href="https://sandiego.craigslist.org/search/cta?query=${encodeURIComponent(S.car.name)}" target="_blank" rel="noopener">Craigslist ↗</a>`:'Autotrader or Craigslist'}</li><li>Record at least <b>3 listings</b> from <b>different model years</b>, older than yours (${c.year-1}, ${c.year-2}…).</li><li>Pick listings with normal mileage for their age (about 12,000 miles a year).</li></ol>
+  <ol style="margin:6px 0 0;padding-left:20px"><li>Search <b>${esc(S.car.name||'your model')}</b> near San Diego: ${S.car.name?`<a href="https://www.autotrader.com/cars-for-sale/used-cars/san-diego-ca?keywordPhrases=${encodeURIComponent(S.car.name)}&searchRadius=50" target="_blank" rel="noopener">Autotrader ↗</a> · <a href="https://sandiego.craigslist.org/search/cta?query=${encodeURIComponent(S.car.name)}" target="_blank" rel="noopener">Craigslist ↗</a>`:'Autotrader or Craigslist'}</li><li>Record at least <b>3 listings</b> from <b>at least 2 different model years</b>, older than yours (${c.year-1}, ${c.year-2}…).</li><li>Pick listings with normal mileage for their age (about 12,000 miles a year).</li></ol>
   ${GARAGE.some(g=>g.id===S.car.id)&&!S.data.length?`<p class="small" style="margin:12px 0 0"><button class="link" data-act="practice">Load a practice data set</button> <span class="muted">(made-up listings to try the tools first. Replace them with real ones.)</span></p>`:''}
  </section>
  <section class="card"><div class="card-head"><h2>Your listings</h2><span class="small muted" data-live="count"></span></div>
@@ -968,6 +974,7 @@ function value(){
   <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap"><button class="btn sm" data-act="addrow">+ Add listing</button>${S.data.length?`<button class="btn sm alt" data-act="clearrows">Clear all</button>`:''}</div>
   ${S.dataSource==='practice'?`<p class="verdict info small" style="margin-top:12px">Practice data. These listings are made up. Replace them with real listings before the exhibition.</p>`:''}
   <p class="small muted" style="margin:12px 0 0"><b>t</b> = ${c.year} − model year: how many years after you buy it your car will be that old.</p>
+  <div data-live="datanote"></div>
  </section></div>
  <aside class="sticky"><section class="card"><h2>Your data</h2><p class="small muted" style="margin:0 0 6px">Asking price vs. years after you buy</p><div data-live="scatter"></div><div data-live="scatternote"></div></section></aside></div>`;
 }
@@ -1000,7 +1007,7 @@ function modelSaved(c,o){
 function model(){
  const c=calc();
  if(!(c.price>0&&c.year))return needs('Pick your car first','Your models are built from your car and your loan.','car');
- if(years(c)<3)return needs('You need value data first','Add at least 3 listings from different model years so there’s something to model.','value');
+ if(!enoughData(c))return needs('You need value data first','Add at least 3 listings from at least 2 different model years so there’s something to model.','value');
  if(!S.hand.done&&!S.solved)return needs('Work two months of your loan first','The loan model is built from your payoff schedule. Finish the first two months in step 4.','loan');
  initStress();
  const o=S.solved&&c.solved?origCalc():null;if(o)return modelSaved(c,o);
@@ -1340,7 +1347,7 @@ function live(){
  if(S.step==='credit'){put('score',scoreBox(c));put('scoreTop',scoreTop());put('utilOut',`${S.credit.util}% · ${money(S.credit.util*10)}`);put('payAmtOut',money(S.credit.payAmt));put('payoff',payoffBox());}
  if(S.step==='loan'||S.step==='decide')put('downOut',money(c.down));
  if(S.step==='loan'){put('loanbox',loanBox(c));put('sched',S.hand.done?schedTable(c):handLocked);put('terms',S.hand.done?termsTable(c):handLocked);put('handStart',money(c.financed,2));put('handPay',money(c.pay,2));put('fb-hand',handFb(c));const w=handWant(c);for(const [id] of HAND){const el=document.querySelector(`[data-hand][data-chk="${id}"]`);if(el)el.className=S.chk.handTried&&num(S.chk[id])!=null?(handOk(id,w)?'ok':'no'):'';}}
- if(S.step==='value'){put('scatter',scatter(c));put('count',`${S.data.length} listing${S.data.length===1?'':'s'}${S.data.length<3?' · need 3+':''}`);
+ if(S.step==='value'){put('scatter',scatter(c));put('count',`${S.data.length} listing${S.data.length===1?'':'s'}${S.data.length<3?' · need 3+':years(c)<2?' · need 2 different years':''}`);put('datanote',dataNote(c));
    put('scatternote',c.pts.length>=3?`<p class="small muted" style="margin:10px 0 0">Do the points fall in a straight line or a curve? Does the price drop by the same <i>amount</i> each year, or the same <i>percent</i>?</p>`:'');
    S.data.forEach((r,i)=>{const el=document.querySelector(`[data-t="${i}"]`);if(el)el.textContent=c.year!=null&&num(r.year)!=null?c.year-num(r.year):'';});}
  if(S.step==='model'&&document.querySelector('#crossbody')){put('eq',`V(t) = <span class="n">${money(c.a)}</span>(<span class="n">${(+c.b).toFixed(3)}</span>)<sup>t</sup>`);put('aOut',money(c.a));put('bOut',(+c.b).toFixed(4));put('scatterfit',scatter(c,true));put('fitscore',fitScore(c));
