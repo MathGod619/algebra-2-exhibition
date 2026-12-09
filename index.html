@@ -274,7 +274,7 @@ const INS_AGE=[['16','16',7175],['17','17',6854],['18','18',6021],['19','19',442
 const INS_REC=[['clean','Clean: no tickets or accidents',1],['ticket','One speeding ticket',1.36],['crash','One accident that was my fault',1.5]];
 const COMMUTE=[[3,'Under 5 miles'],[8,'5 to 10 miles'],[15,'10 to 20 miles'],[25,'20 to 30 miles'],[35,'More than 30 miles']];
 const OTHER_DRIVE=[[25,'Hardly at all','about 25 miles a week'],[60,'Some','about 60 miles a week'],[120,'A lot','about 120 miles a week']];
-function workDays(s=S){const j=JOBS.find(x=>x.id===s.job.id);return j?Math.min(5,Math.ceil(j.hours/8)):5;}
+function workDays(s=S){const j=JOBS.find(x=>x.id===s.job.id);return j&&j.hours>0?Math.min(5,Math.ceil(j.hours/8)):5;} // salaried jobs list no hours: full-time, 5 days
 function milesOf(s){const c=num(s.cc.commute),o=num(s.cc.drive);return c==null||o==null?null:Math.round((2*c*workDays(s)+o)*52/12);}
 // AAA Your Driving Costs 2025: maintenance, repairs and tires, per mile (hybrids are cheaper)
 function maintRate(s=S){return s.car.ev?.1007:['prius','niro'].includes(s.car.id)?.0975:.1104;}
