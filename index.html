@@ -76,6 +76,7 @@ textarea.inp{min-height:96px;resize:vertical;line-height:1.45}
 .seg button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 input[type=range]{width:100%;accent-color:var(--water);height:28px}
 .slider{display:grid;gap:2px}
+.inp.guess{width:130px;flex:none;min-height:38px;padding:6px 10px;text-align:right;font-weight:800}
 .slider-top{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;font-weight:650}
 .slider-top output{font-size:17px;font-weight:800}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:999px;padding:13px 20px;font-weight:700;font-size:15.5px;background:var(--ink);color:#fff;min-height:48px}
@@ -1015,6 +1016,8 @@ function model(){
  if(S.quad.b==null){S.quad.b=0;S.quad.a=0;save();}
  const amax=Math.round(niceMax(Math.max(...c.pts.map(p=>p.v),c.price)*1.6)/100)*100;
  const bRange=Math.round(c.financed/50)*50,pRange=Math.max(600,Math.ceil(c.financed*.06/100)*100);
+ // a number box next to a slider; both share a data-k, so moving one updates the other
+ const guess=(k,fit,label)=>`<input class="inp guess" inputmode="text" autocomplete="off" aria-label="Type ${label}" data-guess data-k="${k}" data-num data-fit="${fit}" value="${S[k.split('.')[0]][k.split('.')[1]]??''}">`;
  const box=(k,fit,label)=>`<label class="f"><span>${label}</span><input class="inp" inputmode="text" autocomplete="off" data-k="${k}" data-num data-fit="${fit}" value="${S[k.split('.')[0]][k.split('.')[1]]??''}"></label>`;
  const code=t=>`<code style="background:#f0ede6;border-radius:6px;padding:2px 7px">${t}</code>`;
  const desmos='<a href="https://www.desmos.com/calculator" target="_blank" rel="noopener">Open Desmos ↗</a>';
@@ -1023,9 +1026,9 @@ function model(){
  <div class="grid2"><div class="stack">
  <section class="card"><h2>1. Car value · exponential</h2>
   <p class="eq" style="text-align:center;font-size:26px;margin:4px 0 14px" data-live="eq"></p>
-  <h3 style="margin:0 0 8px">Guess first</h3>
-  <div class="slider"><div class="slider-top"><span><i class="eq" style="font-size:18px">a</i> · value when you buy it (t = 0)</span><output data-live="aOut"></output></div><input type="range" aria-label="a" min="${Math.round(amax*.2/100)*100}" max="${amax}" step="50" data-k="fit.a" data-num data-fit="fit" value="${S.fit.a}"></div>
-  <div class="slider" style="margin-top:10px"><div class="slider-top"><span><i class="eq" style="font-size:18px">b</i> · fraction kept each year</span><output data-live="bOut"></output></div><input type="range" aria-label="b" min="0.6" max="1" step="0.005" data-k="fit.b" data-num data-fit="fit" value="${S.fit.b}"></div>
+  <h3 style="margin:0 0 8px">Guess first</h3><p class="small muted" style="margin:0 0 8px">Drag a slider or type a number.</p>
+  <div class="slider"><div class="slider-top"><span><i class="eq" style="font-size:18px">a</i> · value when you buy it (t = 0)</span>${guess('fit.a','fit','a')}</div><input type="range" aria-label="a" min="${Math.round(amax*.2/100)*100}" max="${amax}" step="50" data-k="fit.a" data-num data-fit="fit" value="${S.fit.a}"></div>
+  <div class="slider" style="margin-top:10px"><div class="slider-top"><span><i class="eq" style="font-size:18px">b</i> · fraction kept each year</span>${guess('fit.b','fit','b')}</div><input type="range" aria-label="b" min="0.6" max="1" step="0.005" data-k="fit.b" data-num data-fit="fit" value="${S.fit.b}"></div>
   <div data-live="scatterfit" style="margin-top:8px"></div>
   <div class="legend"><span><i style="background:var(--value)"></i>Your listings</span><span><i style="background:var(--water)"></i>Your model</span></div>
   <h3 style="margin:18px 0 8px">Then run the regression</h3>
@@ -1040,8 +1043,8 @@ function model(){
   <p class="eq" style="text-align:center;font-size:22px;margin:4px 0 14px" data-live="qeq"></p>
   <p class="small muted" style="margin:0 0 8px">D(t) = <i>p</i>t² + <i>q</i>t + <i>c</i>. You already know <i>c</i>: at t = 0 you owe the full ${money(c.financed,2)}.</p>
   <h3 style="margin:0 0 8px">Guess first</h3>
-  <div class="slider"><div class="slider-top"><span><i class="eq" style="font-size:18px">q</i> · starting slope ($ per year)</span><output data-live="qbOut"></output></div><input type="range" aria-label="q" min="${-bRange}" max="0" step="25" data-k="quad.b" data-num data-fit="quad" value="${S.quad.b}"></div>
-  <div class="slider" style="margin-top:10px"><div class="slider-top"><span><i class="eq" style="font-size:18px">p</i> · bend</span><output data-live="qaOut"></output></div><input type="range" aria-label="p" min="${-pRange}" max="${pRange}" step="5" data-k="quad.a" data-num data-fit="quad" value="${S.quad.a}"></div>
+  <div class="slider"><div class="slider-top"><span><i class="eq" style="font-size:18px">q</i> · starting slope ($ per year)</span>${guess('quad.b','quad','q')}</div><input type="range" aria-label="q" min="${-bRange}" max="0" step="25" data-k="quad.b" data-num data-fit="quad" value="${S.quad.b}"></div>
+  <div class="slider" style="margin-top:10px"><div class="slider-top"><span><i class="eq" style="font-size:18px">p</i> · bend</span>${guess('quad.a','quad','p')}</div><input type="range" aria-label="p" min="${-pRange}" max="${pRange}" step="5" data-k="quad.a" data-num data-fit="quad" value="${S.quad.a}"></div>
   <div data-live="quadchart" style="margin-top:8px"></div>
   <div class="legend"><span><i style="background:var(--debt)"></i>Bank’s balance (data)</span><span><i style="background:var(--water)"></i>Your quadratic</span></div>
   <h3 style="margin:18px 0 8px">Then run the regression</h3>
@@ -1363,8 +1366,10 @@ function live(){
 
 /* ---- events ---- */
 function setPath(path,val){const k=path.split('.');let o=S;for(let i=0;i<k.length-1;i++)o=o[k[i]];o[k.at(-1)]=val;}
+app.addEventListener('change',e=>{const t=e.target;if('guess' in t.dataset&&num(t.value)==null){const [x,y]=t.dataset.k.split('.');t.value=S[x][y]??'';}});
 app.addEventListener('input',e=>{
  const t=e.target;
+ if('guess' in t.dataset&&num(t.value)==null)return;
  if(t.dataset.k){setPath(t.dataset.k,'num' in t.dataset?(t.value===''?null:num(t.value)):t.value);if(t.dataset.fit){S[t.dataset.fit].tried=true;document.querySelectorAll(`[data-k="${t.dataset.k}"]`).forEach(el=>{if(el!==t)el.value=num(t.value)??'';});}save();live();return;}
  if(t.dataset.row!=null){S.data[+t.dataset.row][t.dataset.f]=t.value;if(S.dataSource==='practice')S.dataSource='edited';save();live();return;}
  if(t.dataset.chk){S.chk[t.dataset.chk]=t.value;S.chk[t.dataset.chk+'Tried']=false;put('fb-'+t.dataset.chk,'');if('hand' in t.dataset)S.chk.handTried=false;save();}
