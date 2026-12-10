@@ -1290,7 +1290,7 @@ function report(){
 function board(){
  const c=calc(),sc=barely(c)?stressCalc():null,sOk=sc&&stressOk(sc),d=S.decision,img=IMG[S.car.id];
  const choice={buy:'Buy it with this plan',save:'Save up first',change:'Choose a cheaper car',skip:'Skip the car for now'}[d.choice]||'Decision not made yet';
- return `<div class="no-print" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px"><button class="btn alt sm" data-go="report">← My report</button><button class="btn sm" data-act="print">Print or save as PDF</button></div>
+ return `<div class="no-print" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px"><button class="btn alt sm" data-go="report">← My report</button><button class="btn sm" data-act="print">Print or save as PDF</button>${c.solved?'<button class="btn alt sm" data-act="graphimg">Download graph</button>':''}${sOk?'<button class="btn alt sm" data-act="graphimg2">Download “Break it” graph</button>':''}</div>
  <article class="board"><div class="board-head"><p class="eyebrow" style="color:#8fb2ff">Algebra 2 Exhibition${S.name?' · '+esc(S.name):''}</p><h2>Will I be underwater on my first car?</h2><p style="margin:6px 0 0;color:#c8d0dc">${esc(S.job.title||'—')} · ${esc(carLabel())} · ${money(c.price)}</p></div>
  <div class="board-body">
   <div class="stack">
@@ -1414,6 +1414,7 @@ app.addEventListener('click',async e=>{
  if(a==='sign'){const by=($('#init-'+d.id)?.value||'').trim();if(by.length<2){toast('Type your initials first');return;}const c=calc(),k=CHECKPOINTS[d.id];S.cp[d.id]={by,at:new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'}),left:k.items(c).filter(x=>!x[1]).length,snap:k.snap(c)};save();render();toast('Checkpoint signed');return;}
  if(a==='unsign'){if(await ask('Remove this sign-off?','Remove')){delete S.cp[d.id];save();render();}return;}
  if(a==='backup'){exportBackup();return;}
+ if(a==='graphimg'||a==='graphimg2'){downloadGraph(a==='graphimg2');return;}
  if(a==='copybals'){await copyText(stressCalc().balPts.map(p=>p.t+'\t'+p.v.toFixed(2)).join('\n'));return;}
  if(a==='quizback'){S.quiz.i=Math.max(0,S.quiz.i-1);save();render();$('#main')?.focus({preventScroll:true});return;}
  if(a==='addrow'){S.data.push({year:'',price:'',miles:''});save();render();document.querySelector('#datatable tbody tr:last-child input')?.focus();return;}
@@ -1425,6 +1426,22 @@ app.addEventListener('click',async e=>{
  if(a==='menu'){menu();return;}
  if(a==='example'){if((S.job.title||S.car.name)&&!await ask('Load the worked example? It replaces your current project. Download a backup first if you need it.','Load example'))return;S=example();save();go('paycheck');toast('Worked example loaded');return;}
 });
+// Saves the underwater graph as a 2080px-wide PNG (title and legend included) for Canva or Slides.
+// An SVG drawn as an image can't see the page's CSS, so colors and text styles are written into it first.
+function downloadGraph(broke){
+ const c=broke?stressCalc():calc(),fail=()=>toast('The graph didn’t save. Take a screenshot instead.');
+ const m=crossChart(c).match(/<svg[^>]*>([\s\S]*)<\/svg>/);if(!m){toast('Finish your loan and model first.');return;}
+ const font='Helvetica,Arial,sans-serif',T=(x,y,size,color,weight,t)=>`<text x="${x}" y="${y}" style="font:${weight} ${size}px ${font};fill:${color}">${t}</text>`;
+ const term=broke?stressSummary().replace(/<[^>]+>/g,''):`${money(c.financed)} loan at ${c.apr}% for ${c.n} months`;
+ const sub=`${carLabel()} · ${term}`; // long ones shrink to fit the width
+ const body=`<rect width="520" height="462" fill="#fff"/>`+T(16,27,19,'var(--ink)',700,broke?'What would put me underwater?':'What my car is worth vs. what I owe')+T(16,46,Math.min(12,930/sub.length),'var(--muted)',400,esc(sub))
+  +`<svg class="chart" x="0" y="54" width="520" height="360" viewBox="0 0 520 360">${m[1]}</svg>`
+  +`<rect x="16" y="428" width="14" height="14" rx="3" fill="var(--value)"/>`+T(36,440,13,'var(--ink)',400,'Car value')+`<rect x="122" y="428" width="14" height="14" rx="3" fill="var(--debt)"/>`+T(142,440,13,'var(--ink)',400,'Loan balance')+`<rect x="250" y="428" width="14" height="14" rx="3" fill="var(--water-soft)" stroke="var(--water)"/>`+T(270,440,13,'var(--ink)',400,'Underwater: I owe more than it’s worth');
+ const css=getComputedStyle(document.documentElement),svg=`<svg xmlns="http://www.w3.org/2000/svg" width="2080" height="1848" viewBox="0 0 520 462"><style>.chart text{font:15px ${font};fill:var(--muted)}.chart .axis{stroke:var(--line2)}.chart .grid{stroke:var(--line)}</style>${body}</svg>`.replace(/var\((--[\w-]+)\)/g,(_,v)=>css.getPropertyValue(v).trim());
+ const im=new Image();im.onerror=fail;im.onload=()=>{const k=document.createElement('canvas');k.width=2080;k.height=1848;k.getContext('2d').drawImage(im,0,0,2080,1848);
+  k.toBlob(b=>{if(!b){fail();return;}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`${(S.name||'my').replace(/\W+/g,'-').toLowerCase()}-${broke?'break-it':'car'}-graph.png`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('Graph downloaded');},'image/png');};
+ im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}
 function exportBackup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download=`${intro()?'exhibition':'life-and-car'}-${(S.name||'project').replace(/\W+/g,'-').toLowerCase()}.json`;a.click();toast('Backup downloaded');}
 async function copyText(text){
  try{await navigator.clipboard.writeText(text);toast('Copied. Paste into a blank line in Desmos.');}
