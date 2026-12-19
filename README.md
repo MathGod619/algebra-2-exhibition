@@ -19,3 +19,7 @@ Three teacher checkpoints sit at the end of steps 2, 4 and 6 with a checklist, q
 `classic.html` is the previous 14-step version. `car-lab.html` is the standalone loan and value calculator and Desmos data page.
 
 Photos: Wikimedia Commons, CC BY-SA 4.0 (MercurySable99, Elise240SX, Vauxford).
+
+## License
+
+The original project software and accompanying documentation authored by Anthony Putaro are available under the [MIT License](LICENSE). Third-party material, including Wikimedia Commons photographs embedded in the HTML, remains subject to its original licenses and attribution requirements; the MIT License does not relicense those materials or any external libraries, services, trademarks, or other third-party content.
